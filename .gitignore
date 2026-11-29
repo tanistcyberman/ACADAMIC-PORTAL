@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Environment & Secret Keys (CRITICAL: Never push these to GitHub)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.pem
+*firebase-adminsdk*.json
+serviceAccountKey.json
+
+# Build & Compiled Outputs
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# Local Uploads & Temporary Files
+uploads/
+backend/uploads/
+tmp/
+temp/
+
+# Vercel Local Cache
+.vercel/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDE & OS Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
