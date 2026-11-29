@@ -13,7 +13,7 @@ export async function bootstrap() {
 
   // Enable CORS for frontend PWA
   app.enableCors({
-    origin: '*',
+    origin: 'acadamic-portal.vercel.app',
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     credentials: true,
   });
