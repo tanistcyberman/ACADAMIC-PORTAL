@@ -3,6 +3,7 @@ import { UserRepositoryPort } from '../ports/out/UserRepositoryPort';
 import { Student } from '../../domain/entities/Student';
 import { User } from '../../domain/entities/User';
 import { normalizeEthiopianPhone } from '../../domain/utils/phone';
+import { generateSequentialStudentCode } from '../../domain/utils/studentCode';
 import * as bcrypt from 'bcryptjs';
 
 export interface CSVStudentRow {
@@ -293,26 +294,6 @@ export class ImportStudentsUseCase {
   }
 
   private generateStudentCode(gradeLevel: number, existingCodes: Set<string>): string {
-    const prefix = `KUS-G${gradeLevel}-`;
-    let maxSeq = 0;
-
-    for (const code of existingCodes) {
-      if (code && code.toUpperCase().startsWith(prefix.toUpperCase())) {
-        const parsed = parseInt(code.slice(prefix.length), 10);
-        if (!isNaN(parsed) && parsed > maxSeq) {
-          maxSeq = parsed;
-        }
-      }
-    }
-
-    let nextSeq = maxSeq + 1;
-    let candidate = `${prefix}${nextSeq.toString().padStart(3, '0')}`;
-    while (existingCodes.has(candidate)) {
-      nextSeq += 1;
-      candidate = `${prefix}${nextSeq.toString().padStart(3, '0')}`;
-    }
-
-    existingCodes.add(candidate);
-    return candidate;
+    return generateSequentialStudentCode(gradeLevel, existingCodes);
   }
 }

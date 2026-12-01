@@ -17,6 +17,7 @@ export interface AuthResult {
         fullName: string;
         fullNameAmharic: string;
         studentId?: string;
+        studentCode?: string;
     };
 }
 export declare class AuthUseCase {
@@ -44,7 +45,9 @@ export declare class AuthUseCase {
         fullName: string;
         fullNameAmharic: string;
         studentId: string;
+        studentCode: string;
     }>;
+    private resolveStudentCode;
     changePassword(userId: string, currentPassword?: string, newPassword?: string): Promise<{
         success: boolean;
         message: string;

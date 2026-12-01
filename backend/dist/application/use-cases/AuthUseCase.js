@@ -5,6 +5,7 @@ const bcrypt = require("bcryptjs");
 const User_1 = require("../../domain/entities/User");
 const Student_1 = require("../../domain/entities/Student");
 const phone_1 = require("../../domain/utils/phone");
+const studentCode_1 = require("../../domain/utils/studentCode");
 class AuthUseCase {
     constructor(userRepo, jwtService, studentRepo) {
         this.userRepo = userRepo;
@@ -43,13 +44,15 @@ class AuthUseCase {
         if (!isMatch) {
             throw new Error('Invalid credentials');
         }
+        const studentCode = await this.resolveStudentCode(user);
         const payload = {
             sub: user.id,
             username: user.username,
             role: user.role,
             fullName: user.fullName,
             fullNameAmharic: user.fullNameAmharic,
-            studentId: user.studentId
+            studentId: user.studentId,
+            studentCode
         };
         const token = this.jwtService.sign(payload);
         return {
@@ -61,7 +64,8 @@ class AuthUseCase {
                 role: user.role,
                 fullName: user.fullName,
                 fullNameAmharic: user.fullNameAmharic,
-                studentId: user.studentId
+                studentId: user.studentId,
+                studentCode
             }
         };
     }
@@ -94,11 +98,7 @@ class AuthUseCase {
             if (this.studentRepo) {
                 const existingStudents = await this.studentRepo.findAll();
                 const existingCodes = new Set(existingStudents.map(s => s.studentCode));
-                let studentCode = '';
-                do {
-                    const randomPart = Math.floor(1000 + Math.random() * 9000);
-                    studentCode = `STU-${gradeLevel.toString().padStart(2, '0')}-${randomPart}`;
-                } while (existingCodes.has(studentCode));
+                const studentCode = (0, studentCode_1.generateSequentialStudentCode)(gradeLevel, existingCodes);
                 const newStudentId = `stu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
                 const student = new Student_1.Student(newStudentId, studentCode, cleanFullName, cleanFullNameAmharic, gradeLevel, gender, '1', 'ACTIVE', new Date(), cleanPhone);
                 await this.studentRepo.save(student);
@@ -117,6 +117,7 @@ class AuthUseCase {
         if (!user) {
             throw new Error('User not found');
         }
+        const studentCode = await this.resolveStudentCode(user);
         return {
             id: user.id,
             username: user.username,
@@ -124,8 +125,30 @@ class AuthUseCase {
             role: user.role,
             fullName: user.fullName,
             fullNameAmharic: user.fullNameAmharic,
-            studentId: user.studentId
+            studentId: user.studentId,
+            studentCode
         };
+    }
+    async resolveStudentCode(user) {
+        if (!this.studentRepo || user.role !== 'STUDENT')
+            return undefined;
+        try {
+            if (user.studentId) {
+                const byId = await this.studentRepo.findById(user.studentId);
+                if (byId?.studentCode)
+                    return byId.studentCode;
+            }
+            const phone = user.phoneNumber || user.username;
+            if (phone) {
+                const byPhone = await this.studentRepo.findByPhone(phone);
+                if (byPhone?.studentCode)
+                    return byPhone.studentCode;
+            }
+        }
+        catch {
+            return undefined;
+        }
+        return undefined;
     }
     async changePassword(userId, currentPassword, newPassword) {
         if (!currentPassword || !newPassword) {

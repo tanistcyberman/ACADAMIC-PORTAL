@@ -11,6 +11,7 @@ export interface User {
   fullName: string;
   fullNameAmharic: string;
   studentId?: string;
+  studentCode?: string;
 }
 
 interface AuthContextType {

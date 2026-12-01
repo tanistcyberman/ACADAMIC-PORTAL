@@ -166,30 +166,53 @@ export const Header: React.FC = () => {
 
                     {/* Account Details */}
                     <div className="py-3.5 space-y-2 text-xs border-b border-slate-100 dark:border-slate-800">
-                      <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-                          <Hash className="w-3.5 h-3.5 text-[#d4af37]" /> {isAmharic ? 'የተጠቃሚ ስም:' : 'Username:'}
-                        </span>
-                        <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">{user.username}</span>
-                      </div>
+                      {(() => {
+                        const isPhoneUsername =
+                          !user.username ||
+                          user.username === user.phoneNumber ||
+                          /^(\+?251|0)[79]\d{8}$/.test(user.username.trim());
+                        const displayName = isAmharic
+                          ? user.fullNameAmharic || user.fullName
+                          : user.fullName || user.fullNameAmharic;
+                        const displayPhone = user.phoneNumber || (isPhoneUsername ? user.username : '');
 
-                      {user.studentId && (
-                        <div className="flex items-center justify-between">
-                          <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-                            <GraduationCap className="w-3.5 h-3.5 text-[#d4af37]" /> {isAmharic ? 'የተማሪ መለያ:' : 'Student Code:'}
-                          </span>
-                          <span className="font-mono font-semibold text-[#d4af37]">{user.studentId}</span>
-                        </div>
-                      )}
+                        return (
+                          <>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 shrink-0">
+                                <Hash className="w-3.5 h-3.5 text-[#d4af37]" /> {isAmharic ? 'የተጠቃሚ ስም:' : 'Username:'}
+                              </span>
+                              <span
+                                className={`font-semibold text-slate-900 dark:text-slate-100 truncate ${
+                                  isPhoneUsername ? "font-['Noto_Sans_Ethiopic']" : 'font-mono'
+                                }`}
+                              >
+                                {isPhoneUsername ? displayName : user.username}
+                              </span>
+                            </div>
 
-                      {user.phoneNumber && (
-                        <div className="flex items-center justify-between">
-                          <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-                            <Phone className="w-3.5 h-3.5 text-[#d4af37]" /> {isAmharic ? 'ስልክ ቁጥር:' : 'Phone:'}
-                          </span>
-                          <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{user.phoneNumber}</span>
-                        </div>
-                      )}
+                            {(user.studentCode || user.studentId) && (
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 shrink-0">
+                                  <GraduationCap className="w-3.5 h-3.5 text-[#d4af37]" /> {isAmharic ? 'የተማሪ መለያ:' : 'Student Code:'}
+                                </span>
+                                <span className="font-mono font-semibold text-[#d4af37] truncate">
+                                  {user.studentCode || user.studentId}
+                                </span>
+                              </div>
+                            )}
+
+                            {displayPhone && (
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 shrink-0">
+                                  <Phone className="w-3.5 h-3.5 text-[#d4af37]" /> {isAmharic ? 'ስልክ ቁጥር:' : 'Phone:'}
+                                </span>
+                                <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{displayPhone}</span>
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
 
                     {/* Actions: Theme Switcher, Change Password & Logout Button */}

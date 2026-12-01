@@ -12,6 +12,7 @@ export declare class AuthController {
         fullName: string;
         fullNameAmharic: string;
         studentId: string;
+        studentCode: string;
     }>;
     changePassword(req: any, dto: {
         currentPassword?: string;

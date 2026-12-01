@@ -5,6 +5,7 @@ import { JwtService } from '@nestjs/jwt';
 import { User, UserRole } from '../../domain/entities/User';
 import { Student } from '../../domain/entities/Student';
 import { normalizeEthiopianPhone } from '../../domain/utils/phone';
+import { generateSequentialStudentCode } from '../../domain/utils/studentCode';
 
 export interface LoginDto {
   username?: string;
@@ -22,6 +23,7 @@ export interface AuthResult {
     fullName: string;
     fullNameAmharic: string;
     studentId?: string;
+    studentCode?: string;
   };
 }
 
@@ -70,13 +72,16 @@ export class AuthUseCase {
       throw new Error('Invalid credentials');
     }
 
+    const studentCode = await this.resolveStudentCode(user);
+
     const payload = {
       sub: user.id,
       username: user.username,
       role: user.role,
       fullName: user.fullName,
       fullNameAmharic: user.fullNameAmharic,
-      studentId: user.studentId
+      studentId: user.studentId,
+      studentCode
     };
 
     const token = this.jwtService.sign(payload);
@@ -90,7 +95,8 @@ export class AuthUseCase {
         role: user.role,
         fullName: user.fullName,
         fullNameAmharic: user.fullNameAmharic,
-        studentId: user.studentId
+        studentId: user.studentId,
+        studentCode
       }
     };
   }
@@ -138,11 +144,7 @@ export class AuthUseCase {
       if (this.studentRepo) {
         const existingStudents = await this.studentRepo.findAll();
         const existingCodes = new Set(existingStudents.map(s => s.studentCode));
-        let studentCode = '';
-        do {
-          const randomPart = Math.floor(1000 + Math.random() * 9000);
-          studentCode = `STU-${gradeLevel.toString().padStart(2, '0')}-${randomPart}`;
-        } while (existingCodes.has(studentCode));
+        const studentCode = generateSequentialStudentCode(gradeLevel, existingCodes);
 
         const newStudentId = `stu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
         const student = new Student(
@@ -187,6 +189,7 @@ export class AuthUseCase {
     if (!user) {
       throw new Error('User not found');
     }
+    const studentCode = await this.resolveStudentCode(user);
     return {
       id: user.id,
       username: user.username,
@@ -194,8 +197,27 @@ export class AuthUseCase {
       role: user.role,
       fullName: user.fullName,
       fullNameAmharic: user.fullNameAmharic,
-      studentId: user.studentId
+      studentId: user.studentId,
+      studentCode
     };
+  }
+
+  private async resolveStudentCode(user: User): Promise<string | undefined> {
+    if (!this.studentRepo || user.role !== 'STUDENT') return undefined;
+    try {
+      if (user.studentId) {
+        const byId = await this.studentRepo.findById(user.studentId);
+        if (byId?.studentCode) return byId.studentCode;
+      }
+      const phone = user.phoneNumber || user.username;
+      if (phone) {
+        const byPhone = await this.studentRepo.findByPhone(phone);
+        if (byPhone?.studentCode) return byPhone.studentCode;
+      }
+    } catch {
+      return undefined;
+    }
+    return undefined;
   }
 
   public async changePassword(userId: string, currentPassword?: string, newPassword?: string) {

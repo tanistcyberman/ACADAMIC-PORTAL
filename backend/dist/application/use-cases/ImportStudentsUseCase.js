@@ -4,6 +4,7 @@ exports.ImportStudentsUseCase = exports.DuplicatePhoneError = void 0;
 const Student_1 = require("../../domain/entities/Student");
 const User_1 = require("../../domain/entities/User");
 const phone_1 = require("../../domain/utils/phone");
+const studentCode_1 = require("../../domain/utils/studentCode");
 const bcrypt = require("bcryptjs");
 class DuplicatePhoneError extends Error {
     constructor(message) {
@@ -179,24 +180,7 @@ class ImportStudentsUseCase {
         return values;
     }
     generateStudentCode(gradeLevel, existingCodes) {
-        const prefix = `KUS-G${gradeLevel}-`;
-        let maxSeq = 0;
-        for (const code of existingCodes) {
-            if (code && code.toUpperCase().startsWith(prefix.toUpperCase())) {
-                const parsed = parseInt(code.slice(prefix.length), 10);
-                if (!isNaN(parsed) && parsed > maxSeq) {
-                    maxSeq = parsed;
-                }
-            }
-        }
-        let nextSeq = maxSeq + 1;
-        let candidate = `${prefix}${nextSeq.toString().padStart(3, '0')}`;
-        while (existingCodes.has(candidate)) {
-            nextSeq += 1;
-            candidate = `${prefix}${nextSeq.toString().padStart(3, '0')}`;
-        }
-        existingCodes.add(candidate);
-        return candidate;
+        return (0, studentCode_1.generateSequentialStudentCode)(gradeLevel, existingCodes);
     }
 }
 exports.ImportStudentsUseCase = ImportStudentsUseCase;
