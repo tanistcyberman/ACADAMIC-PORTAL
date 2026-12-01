@@ -96,11 +96,11 @@
   },
   "teacher": {
     "materials": {
-      "title": "የትምህርት ማቴሪያሎች መጫኛ (Course Materials Upload)",
+      "title": "የትምህርት ማቴሪያሎች መጫኛ",
       "subtitle": "ለእያንዳንዱ ኮርስ እስከ 10 ሜጋባይት (10MB) የሆኑ የትምህርት ሰነዶች (PDF, DOCX) ይጫኑ",
       "selectGrade": "ክፍል ይምረጡ",
       "selectCourse": "ኮርስ ይምረጡ",
-      "matTitleAm": "የማቴሪያሉ ርዕስ (አማርኛ)",
+      "matTitleAm": "የማቴሪያሉ ርዕስ",
       "matTitleEn": "Title (English)",
       "description": "ማብራሪያ / ይዘት",
       "fileLabel": "ሰነድ ይምረጡ (እስከ 10MB)",
@@ -115,7 +115,7 @@
       "delete": "ሰርዝ"
     },
     "gradebook": {
-      "title": "ዲጂታል የውጤት መመዝገቢያ ሰሌዳ (Digital Gradebook)",
+      "title": "ዲጂታል የውጤት መመዝገቢያ ሰሌዳ",
       "subtitle": "የተማሪዎችን የአጋማሽ (ከ 40) እና የመጨረሻ (ከ 60) ፈተና ውጤት ያስገቡ፤ አጠቃላይ ድምር በራስ-ሰር ይሰላል",
       "selectGrade": "ክፍል ይምረጡ",
       "selectCourse": "ኮርስ ይምረጡ",
@@ -126,18 +126,18 @@
       "colTotal": "አጠቃላይ ውጤት (100%)",
       "colStatus": "ሁኔታ",
       "saveAll": "ሁሉንም ውጤቶች መዝግብ",
-      "autoCalcNote": "* አጠቃላይ ውጤት (Total Score) እና የማለፍ ሁኔታ በራስ-ሰር ይሰላል"
+      "autoCalcNote": "* አጠቃላይ ውጤት እና የማለፍ ሁኔታ በራስ-ሰር ይሰላል"
     }
   },
   "student": {
     "dashboard": {
-      "title": "የተማሪ ዳሽቦርድ (Student Dashboard)",
+      "title": "የተማሪ ዳሽቦርድ",
       "welcome": "እንኳን ደህና መጡ {{name}}!",
       "gradeLevel": "የምትማርበት ክፍል፡ {{grade}}ኛ ክፍል",
       "totalCourses": "የኮርሶች ብዛት",
       "totalMaterials": "የማቴሪያሎች ብዛት",
       "averageScore": "አጠቃላይ አማካይ ውጤት",
-      "timelineTitle": "የትምህርት መርሃ-ግብር ሂደት (Academic Timeline)",
+      "timelineTitle": "የትምህርት መርሃ-ግብር ሂደት",
       "termProgress": "የመንፈቀ-ትምህርቱ ሂደት",
       "phasePreMid": "ከአጋማሽ ፈተና በፊት ያለው የትምህርት ክፍለ-ጊዜ",
       "phaseMidToFinal": "ከአጋማሽ እስከ ማጠቃለያ ፈተና ያለው ክፍለ-ጊዜ",
@@ -147,13 +147,13 @@
       "finalExam": "የመጨረሻ ፈተና"
     },
     "materials": {
-      "title": "የትምህርት ማቴሪያሎች ማዕከል (Materials Hub)",
+      "title": "የትምህርት ማቴሪያሎች ማዕከል",
       "subtitle": "ለክፍልዎ የተዘጋጁትን የትምህርት ሰነዶችና መጽሐፍት በቀላሉ ያውርዱ",
       "noMaterials": "ለዚህ ኮርስ የተጫነ ማቴሪያል እስካሁን የለም",
       "download": "አውርድ"
     },
     "reportCard": {
-      "title": "የግል ውጤት መግለጫ ካርድ (Grade Report Card)",
+      "title": "የግል ውጤት መግለጫ ካርድ",
       "subtitle": "የአጋማሽ እና የመጨረሻ ፈተና ውጤቶችዎ ኦፊሴላዊ መግለጫ",
       "academicYear": "የትምህርት ዘመን፡ {{year}}",
       "colCourse": "የትምህርት አይነት",
@@ -166,7 +166,7 @@
     }
   },
   "footer": {
-    "churchMinistry": "የቀጣይ ትምህርት ክትትል ክፍል",
+    "churchMinistry": "የተከታታይ ትምህርት ክትትል ክፍል",
     "copyright": "መብቱ በህግ የተጠበቀ ነው። የትምህርትና ፈተና ክትትል ስርዓት።",
     "motto": "ትውልድን በእውቀትና በሃይማኖት ማነፅ"
   }

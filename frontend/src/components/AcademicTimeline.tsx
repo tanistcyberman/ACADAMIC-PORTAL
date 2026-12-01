@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Calendar, CheckCircle2, Clock, Award, Sparkles, BookOpen } from 'lucide-react';
+import { Calendar, CheckCircle2, Clock, Award, FileCheck } from 'lucide-react';
 
 interface AcademicTimelineProps {
   startDate: string | Date;
@@ -19,7 +19,8 @@ export const AcademicTimeline: React.FC<AcademicTimelineProps> = ({
   progressPercentage: inputProgress,
   currentPhase: inputPhase
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isAmharic = i18n.language === 'am';
 
   const start = new Date(startDate || '2026-09-15').getTime();
   const mid = new Date(midExamDate || '2026-11-20').getTime();
@@ -51,114 +52,114 @@ export const AcademicTimeline: React.FC<AcademicTimelineProps> = ({
   const formatDate = (d: string | Date | number) => {
     if (!d) return '-';
     const date = new Date(d);
-    return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return date.toLocaleDateString(isAmharic ? 'am-ET' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
   return (
-    <div className="bg-white dark:bg-[#111a2e] rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm transition-colors duration-200">
+    <div className="bg-white dark:bg-[#111a2e] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm transition-colors duration-200">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
         <div>
           <div className="flex items-center gap-2">
-            <span className="w-8 h-8 rounded-xl bg-navy-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-gold-500 font-bold shrink-0">
+            <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[#d4af37] font-bold shrink-0">
               <Clock className="w-4 h-4" />
             </span>
-            <h3 className="text-base sm:text-lg font-bold text-navy-900 dark:text-white font-['Noto_Sans_Ethiopic']">
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white font-['Noto_Sans_Ethiopic']">
               {t('student.dashboard.timelineTitle')}
             </h3>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 font-['Noto_Sans_Ethiopic']">
             {phase === 'PRE_MID' 
-              ? 'የትምህርት ጅማሮና ወደ አጋማሽ ፈተና የሚወስድ ሂደት (Term Start to Mid-Exam)' 
+              ? (isAmharic ? 'የትምህርት ጅማሮና ወደ አጋማሽ ፈተና የሚወስድ ሂደት' : 'Term start and progression towards midterm exam')
               : phase === 'MID_TO_FINAL' 
-              ? 'ከአጋማሽ ፈተና ወደ ማጠቃለያ ፈተና የሚደረግ ዝግጅት (Mid to Final Exam Prep)' 
-              : 'የትምህርት ዘመኑ ተጠናቋል (Academic Term Completed)'}
+              ? (isAmharic ? 'ከአጋማሽ ፈተና ወደ ማጠቃለያ ፈተና የሚደረግ ዝግጅት' : 'Preparation from midterm to final exam')
+              : (isAmharic ? 'የትምህርት ዘመኑ ተጠናቋል' : 'Academic term completed')}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto px-3.5 py-1.5 rounded-full bg-gold-50 dark:bg-slate-800 border border-gold-300 dark:border-gold-500/40 text-gold-900 dark:text-gold-300 text-xs sm:text-sm font-semibold shadow-sm">
-          <Sparkles className="w-3.5 h-3.5 text-gold-500" />
+        <div className="flex items-center gap-2 self-start sm:self-auto px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs sm:text-sm font-semibold shadow-sm font-['Noto_Sans_Ethiopic']">
+          <Clock className="w-3.5 h-3.5 text-[#d4af37]" />
           <span>{t('student.dashboard.termProgress')}:</span>
-          <span className="text-gold-600 dark:text-gold-400 font-extrabold text-sm sm:text-base">{progress}%</span>
+          <span className="text-[#d4af37] font-mono font-bold text-sm sm:text-base tabular-nums">{progress}%</span>
         </div>
       </div>
 
       {/* Progress Bar Track */}
       <div className="relative mb-6">
-        <div className="h-3 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700/80">
+        <div className="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700">
           <div 
-            className="h-full bg-gradient-to-r from-navy-900 via-gold-500 to-amber-500 rounded-full transition-all duration-1000 ease-out shadow-sm"
+            className="h-full bg-[#d4af37] rounded-full transition-all duration-700 ease-out shadow-xs"
             style={{ width: `${Math.min(100, Math.max(4, progress))}%` }}
           />
         </div>
 
-        {/* 4 Milestone Pinpoints (Requirement 8) */}
+        {/* 4 Milestone Pinpoints */}
         <div className="grid grid-cols-4 gap-2 mt-5 text-center">
           
           {/* Milestone 1: Registration & Term Start */}
           <div className="flex flex-col items-center">
-            <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border-2 transition-all shadow-sm ${
+            <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center border transition-all shadow-xs ${
               progress >= 5 
-                ? 'bg-navy-900 dark:bg-gold-500 border-gold-500 dark:border-navy-950 text-gold-400 dark:text-navy-950 ring-2 ring-gold-500/30' 
+                ? 'bg-navy-900 dark:bg-[#d4af37] border-slate-900 dark:border-[#d4af37] text-[#d4af37] dark:text-navy-950' 
                 : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-400'
             }`}>
-              <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
+              <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
-            <span className="mt-2 text-[11px] sm:text-xs font-bold text-navy-900 dark:text-slate-100 font-['Noto_Sans_Ethiopic'] line-clamp-1">
-              ምዝገባና መጀመሪያ
+            <span className="mt-2 text-[11px] sm:text-xs font-bold text-slate-900 dark:text-slate-100 font-['Noto_Sans_Ethiopic'] line-clamp-1">
+              {isAmharic ? 'ምዝገባና መጀመሪያ' : 'Term Start'}
             </span>
-            <span className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+            <span className="text-[10px] sm:text-[11px] text-slate-400 font-mono">
               {formatDate(startDate)}
             </span>
           </div>
 
           {/* Milestone 2: Mid-term Exam (40%) */}
           <div className="flex flex-col items-center">
-            <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border-2 transition-all shadow-sm ${
+            <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center border transition-all shadow-xs ${
               progress >= 40 
-                ? 'bg-gold-500 border-navy-900 text-navy-950 font-bold ring-2 ring-gold-500/40' 
+                ? 'bg-[#d4af37] border-[#d4af37] text-navy-950 font-bold' 
                 : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-400'
             }`}>
-              {progress >= 40 ? <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" /> : <Clock className="w-4 h-4 sm:w-5 sm:h-5" />}
+              {progress >= 40 ? <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
             </div>
-            <span className="mt-2 text-[11px] sm:text-xs font-bold text-navy-900 dark:text-slate-100 font-['Noto_Sans_Ethiopic'] line-clamp-1">
-              አጋማሽ ፈተና (40%)
+            <span className="mt-2 text-[11px] sm:text-xs font-bold text-slate-900 dark:text-slate-100 font-['Noto_Sans_Ethiopic'] line-clamp-1">
+              {isAmharic ? 'አጋማሽ ፈተና (40%)' : 'Mid Exam (40%)'}
             </span>
-            <span className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+            <span className="text-[10px] sm:text-[11px] text-slate-400 font-mono">
               {formatDate(midExamDate)}
             </span>
           </div>
 
           {/* Milestone 3: Final Exam (60%) */}
           <div className="flex flex-col items-center">
-            <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border-2 transition-all shadow-sm ${
+            <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center border transition-all shadow-xs ${
               progress >= 85 
-                ? 'bg-emerald-600 border-navy-900 text-white font-bold ring-2 ring-emerald-500/40' 
+                ? 'bg-emerald-600 border-emerald-600 text-white font-bold' 
                 : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-400'
             }`}>
-              <Award className="w-4 h-4 sm:w-5 sm:h-5" />
+              <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
-            <span className="mt-2 text-[11px] sm:text-xs font-bold text-navy-900 dark:text-slate-100 font-['Noto_Sans_Ethiopic'] line-clamp-1">
-              ማጠቃለያ ፈተና (60%)
+            <span className="mt-2 text-[11px] sm:text-xs font-bold text-slate-900 dark:text-slate-100 font-['Noto_Sans_Ethiopic'] line-clamp-1">
+              {isAmharic ? 'ማጠቃለያ ፈተና (60%)' : 'Final Exam (60%)'}
             </span>
-            <span className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+            <span className="text-[10px] sm:text-[11px] text-slate-400 font-mono">
               {formatDate(finalExamDate)}
             </span>
           </div>
 
           {/* Milestone 4: Announcement & Certification */}
           <div className="flex flex-col items-center">
-            <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border-2 transition-all shadow-sm ${
+            <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center border transition-all shadow-xs ${
               progress >= 100 
-                ? 'bg-gradient-to-br from-gold-500 to-amber-500 border-navy-900 text-navy-950 font-bold ring-2 ring-gold-500/50' 
+                ? 'bg-[#d4af37] border-[#d4af37] text-navy-950 font-bold' 
                 : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-400'
             }`}>
-              <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
+              <FileCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
-            <span className="mt-2 text-[11px] sm:text-xs font-bold text-navy-900 dark:text-slate-100 font-['Noto_Sans_Ethiopic'] line-clamp-1">
-              የውጤት ይፋ ማድረጊያ
+            <span className="mt-2 text-[11px] sm:text-xs font-bold text-slate-900 dark:text-slate-100 font-['Noto_Sans_Ethiopic'] line-clamp-1">
+              {isAmharic ? 'የውጤት ይፋ ማድረጊያ' : 'Results Published'}
             </span>
-            <span className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+            <span className="text-[10px] sm:text-[11px] text-slate-400 font-mono">
               {formatDate(announce)}
             </span>
           </div>

@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { adminApi } from '../../services/api';
 import { MasterPlanYearlyCards } from '../../components/MasterPlanYearlyCards';
+import { StudentDirectoryPanel } from '../../components/StudentDirectoryPanel';
 import { 
   Calendar, 
   Save, 
   CheckCircle2, 
-  Clock, 
   BookOpen, 
   Layers, 
   UserCheck, 
@@ -19,14 +19,16 @@ import {
   Database,
   Info,
   Send,
-  X
+  X,
+  GraduationCap
 } from 'lucide-react';
 
 export const MasterScheduleView: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const isAmharic = i18n.language === 'am';
   
   // Navigation sub-tab
-  const [activeTab, setActiveTab] = useState<'SCHEDULE' | 'YEARLY_CARDS' | 'TEACHERS_DB' | 'COMPLAINTS'>('SCHEDULE');
+  const [activeTab, setActiveTab] = useState<'SCHEDULE' | 'YEARLY_CARDS' | 'TEACHERS_DB' | 'STUDENTS_DB' | 'COMPLAINTS'>('SCHEDULE');
 
   // Master Schedule State
   const [selectedGrade, setSelectedGrade] = useState<number>(4);
@@ -66,7 +68,7 @@ export const MasterScheduleView: React.FC = () => {
       loadComplaints();
     }
     if (activeTab === 'TEACHERS_DB') {
-      loadAllCoursesForAdmin();
+      loadTeachersAndCoursesForAdmin();
     }
   }, [activeTab]);
 
@@ -114,12 +116,16 @@ export const MasterScheduleView: React.FC = () => {
     }
   };
 
-  const loadAllCoursesForAdmin = async () => {
+  const loadTeachersAndCoursesForAdmin = async () => {
     try {
-      const list = await adminApi.getCourses();
+      const [list, teacherList] = await Promise.all([
+        adminApi.getCourses(),
+        adminApi.getTeachers(),
+      ]);
       setAllCourses(list || []);
+      setTeachers(teacherList || []);
     } catch (e) {
-      console.error('Error fetching all courses', e);
+      console.error('Error fetching teachers and courses from DB', e);
     }
   };
 
@@ -176,7 +182,7 @@ export const MasterScheduleView: React.FC = () => {
       await adminApi.assignTeacher(courseId, val);
       setCourses(prev => prev.map(c => c.id === courseId ? { ...c, assignedTeacherId: val } : c));
       setAllCourses(prev => prev.map(c => c.id === courseId ? { ...c, assignedTeacherId: val } : c));
-      setNotification('መምህሩ ለኮርሱ በተሳካ ሁኔታ ተመድቧል! (Teacher assigned successfully)');
+      setNotification(isAmharic ? 'መምህሩ ለኮርሱ በተሳካ ሁኔታ ተመድቧል' : 'Teacher assigned successfully');
       setTimeout(() => setNotification(null), 3000);
     } catch (err: any) {
       alert(err?.response?.data?.message || 'Failed to assign teacher');
@@ -188,7 +194,7 @@ export const MasterScheduleView: React.FC = () => {
   const handleCreateTeacher = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newUsername.trim() || !newFullName.trim() || !newPassword.trim() || !newPhoneNumber.trim()) {
-      setTeacherCreateError('እባክዎ የተጠቃሚ ስም፣ ሙሉ ስም፣ ስልክ ቁጥር እና የይለፍ ቃል ያስገቡ');
+      setTeacherCreateError(isAmharic ? 'እባክዎ የተጠቃሚ ስም፣ ሙሉ ስም፣ ስልክ ቁጥር እና የይለፍ ቃል ያስገቡ' : 'Please fill all required credentials');
       return;
     }
 
@@ -204,7 +210,7 @@ export const MasterScheduleView: React.FC = () => {
         courseIds: selectedCourseIds
       });
 
-      setNotification('አዲሱ መምህር በተሳካ ሁኔታ ተመዝግቧል! (Teacher registered successfully)');
+      setNotification(isAmharic ? 'አዲሱ መምህር በተሳካ ሁኔታ ተመዝግቧል' : 'Teacher registered successfully');
       setShowAddTeacherModal(false);
       setNewUsername('');
       setNewFullName('');
@@ -237,7 +243,7 @@ export const MasterScheduleView: React.FC = () => {
       await adminApi.replyComplaint(complaintId, replyText.trim());
       setReplyingId(null);
       setReplyText('');
-      setNotification('የአቤቱታው ምላሽ በተሳካ ሁኔታ ለተማሪው ተልኳል! (Reply sent successfully)');
+      setNotification(isAmharic ? 'የአቤቱታው ምላሽ በተሳካ ሁኔታ ለተማሪው ተልኳል' : 'Reply sent successfully');
       loadComplaints();
       setTimeout(() => setNotification(null), 3000);
     } catch (err: any) {
@@ -252,70 +258,82 @@ export const MasterScheduleView: React.FC = () => {
       {/* Title & Navigation Sub-Tabs */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900 dark:text-white tracking-tight flex items-center gap-3">
-            <Calendar className="w-7 h-7 sm:w-8 sm:h-8 text-gold-500" />
-            የአስተዳደር ማዕከል (Admin Control Center)
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2.5 font-['Noto_Sans_Ethiopic']">
+            <Calendar className="w-6 h-6 text-[#d4af37]" />
+            <span>{isAmharic ? 'የአስተዳደር ማዕከል' : 'Admin Control Center'}</span>
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-3xl">
-            የትምህርት መርሃ-ግብር፣ የመምህራን ምደባ፣ አመታዊ ካርዶች እና የተማሪዎች አቤቱታዎች ማስተባበሪያ
+          <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-3xl font-['Noto_Sans_Ethiopic']">
+            {isAmharic ? 'የትምህርት መርሃ-ግብር፣ የመምህራን ምደባና የተማሪዎች አቤቱታዎች ማስተባበሪያ' : 'Master schedule, teacher assignments, and academic administration'}
           </p>
         </div>
 
-        {/* Sub-Tabs Selector */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1.5 rounded-2xl bg-white dark:bg-[#111a2e] border border-slate-200 dark:border-slate-800 shadow-sm">
+        {/* Sub-Tabs Segmented Control */}
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           <button
             onClick={() => setActiveTab('SCHEDULE')}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 whitespace-nowrap ${
               activeTab === 'SCHEDULE'
-                ? 'bg-navy-900 dark:bg-gold-500 text-gold-400 dark:text-navy-950 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                ? 'bg-navy-900 text-white dark:bg-[#d4af37] dark:text-navy-950 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
             <Calendar className="w-3.5 h-3.5" />
-            <span>መርሃ-ግብር (Schedule)</span>
+            <span>{isAmharic ? 'መርሃ-ግብር' : 'Schedule'}</span>
           </button>
 
           <button
             onClick={() => setActiveTab('YEARLY_CARDS')}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 whitespace-nowrap ${
               activeTab === 'YEARLY_CARDS'
-                ? 'bg-navy-900 dark:bg-gold-500 text-gold-400 dark:text-navy-950 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                ? 'bg-navy-900 text-white dark:bg-[#d4af37] dark:text-navy-950 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>አመታዊ ካርዶች (Cards)</span>
+            <span>{isAmharic ? 'አመታዊ እቅድ' : 'Yearly Plan'}</span>
           </button>
 
           <button
             onClick={() => setActiveTab('TEACHERS_DB')}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 whitespace-nowrap ${
               activeTab === 'TEACHERS_DB'
-                ? 'bg-navy-900 dark:bg-gold-500 text-gold-400 dark:text-navy-950 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                ? 'bg-navy-900 text-white dark:bg-[#d4af37] dark:text-navy-950 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
-            <span>መምህራንና ዳታቤዝ (Teachers & DB)</span>
+            <span>{isAmharic ? 'መምህራን' : 'Teachers'}</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('STUDENTS_DB')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 whitespace-nowrap ${
+              activeTab === 'STUDENTS_DB'
+                ? 'bg-navy-900 text-white dark:bg-[#d4af37] dark:text-navy-950 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            }`}
+          >
+            <GraduationCap className="w-3.5 h-3.5" />
+            <span>{isAmharic ? 'ተማሪዎች' : 'Students'}</span>
           </button>
 
           <button
             onClick={() => setActiveTab('COMPLAINTS')}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 whitespace-nowrap ${
               activeTab === 'COMPLAINTS'
-                ? 'bg-navy-900 dark:bg-gold-500 text-gold-400 dark:text-navy-950 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                ? 'bg-navy-900 text-white dark:bg-[#d4af37] dark:text-navy-950 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5" />
-            <span>አቤቱታዎች (Complaints)</span>
+            <span>{isAmharic ? 'አቤቱታዎች' : 'Complaints'}</span>
           </button>
         </div>
       </div>
 
       {notification && (
-        <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-sm font-semibold flex items-center gap-2 shadow-sm animate-in fade-in">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-medium flex items-center gap-2 shadow-sm">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{notification}</span>
         </div>
       )}
@@ -324,19 +342,19 @@ export const MasterScheduleView: React.FC = () => {
       {activeTab === 'SCHEDULE' && (
         <div className="space-y-6">
           {/* Grade Selector (4 to 10) */}
-          <div className="flex items-center justify-between gap-3 bg-white dark:bg-[#111a2e] p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors overflow-x-auto">
-            <span className="text-xs font-bold text-navy-900 dark:text-slate-100 flex items-center gap-1.5 whitespace-nowrap">
-              <Layers className="w-4 h-4 text-gold-500" />
+          <div className="flex items-center justify-between gap-3 bg-white dark:bg-[#111a2e] p-3 sm:p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors overflow-x-auto">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 whitespace-nowrap">
+              <Layers className="w-4 h-4 text-[#d4af37]" />
               {t('admin.schedule.gradeFilter')}:
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               {[4, 5, 6, 7, 8, 9, 10].map(grade => (
                 <button
                   key={grade}
                   onClick={() => setSelectedGrade(grade)}
-                  className={`w-9 h-9 rounded-xl text-sm font-bold transition-all ${
+                  className={`w-8 h-8 rounded-lg text-xs font-semibold transition-colors duration-150 ${
                     selectedGrade === grade
-                      ? 'bg-navy-900 dark:bg-gold-500 text-gold-400 dark:text-navy-950 shadow-md scale-105'
+                      ? 'bg-navy-900 text-white dark:bg-[#d4af37] dark:text-navy-950 shadow-sm'
                       : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -348,27 +366,27 @@ export const MasterScheduleView: React.FC = () => {
 
           {/* Official Curriculum Guideline Notes */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#111a2e] border border-gold-500/40 shadow-sm flex items-start gap-2.5">
-              <Info className="w-4 h-4 text-gold-500 shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 shadow-sm flex items-start gap-2.5">
+              <Info className="w-4 h-4 text-[#d4af37] shrink-0 mt-0.5" />
               <p className="text-slate-700 dark:text-slate-300 font-['Noto_Sans_Ethiopic'] leading-relaxed">
-                <span className="font-bold text-navy-900 dark:text-gold-400">ለ 3 ወር ኮርሶች፦</span> 2 ወር ከ15 ቀን ለመደበኛ ማስተማሪያ ሲውል፣ ቀሪው 15 ቀን ለመንፈቀ ዓመት (Mid) እና ለማጠቃለያ (Final) ፈተናዎች የተመደበ ነው፡፡
+                <span className="font-semibold text-slate-900 dark:text-slate-100">ለ 3 ወር ኮርሶች፦</span> 2 ወር ከ15 ቀን ለመደበኛ ማስተማሪያ ሲውል፣ ቀሪው 15 ቀን ለመንፈቀ ዓመት (Mid) እና ለማጠቃለያ (Final) ፈተናዎች የተመደበ ነው፡፡
               </p>
             </div>
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#111a2e] border border-gold-500/40 shadow-sm flex items-start gap-2.5">
-              <Info className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 shadow-sm flex items-start gap-2.5">
+              <Info className="w-4 h-4 text-[#d4af37] shrink-0 mt-0.5" />
               <p className="text-slate-700 dark:text-slate-300 font-['Noto_Sans_Ethiopic'] leading-relaxed">
-                <span className="font-bold text-navy-900 dark:text-amber-400">ለ 2 ወር ከ 15 ቀን ኮርስ (ግእዝ)፦</span> 2 ወር ለመደበኛ ማስተማሪያ ሲውል፣ ቀሪው 15 ቀን ለፈተናዎች ብቻ የተመደበ ነው፡፡
+                <span className="font-semibold text-slate-900 dark:text-slate-100">ለ 2 ወር ከ 15 ቀን ኮርስ (ግእዝ)፦</span> 2 ወር ለመደበኛ ማስተማሪያ ሲውል፣ ቀሪው 15 ቀን ለፈተናዎች ብቻ የተመደበ ነው፡፡
               </p>
             </div>
           </div>
 
           {loading ? (
             <div className="py-20 text-center text-slate-400 font-medium flex flex-col items-center justify-center gap-3">
-              <Loader2 className="w-8 h-8 animate-spin text-gold-500" />
-              <span>የመርሃ-ግብር መረጃዎችን በመጫን ላይ...</span>
+              <Loader2 className="w-8 h-8 animate-spin text-[#d4af37]" />
+              <span>{isAmharic ? 'የመርሃ-ግብር መረጃዎችን በመጫን ላይ...' : 'Loading master schedule...'}</span>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {courses.map((course) => {
                 const sched = schedules[course.id] || {};
                 const isSaving = savingCourseId === course.id;
@@ -377,126 +395,123 @@ export const MasterScheduleView: React.FC = () => {
                 return (
                   <div 
                     key={course.id}
-                    className="bg-white dark:bg-[#111a2e] rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+                    className="bg-white dark:bg-[#111a2e] rounded-2xl border border-slate-200 dark:border-slate-800/80 p-5 sm:p-6 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition-colors duration-150 flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4 pb-4 border-b border-slate-100 dark:border-slate-800">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-2xl bg-navy-50 dark:bg-slate-800 border border-navy-100 dark:border-slate-700 flex items-center justify-center text-navy-900 dark:text-gold-400 font-bold shrink-0">
-                            <BookOpen className="w-5 h-5 text-gold-600 dark:text-gold-400" />
+                          <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-[#d4af37] shrink-0">
+                            <BookOpen className="w-5 h-5 text-[#d4af37]" />
                           </div>
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-navy-900 text-gold-400 font-mono">
+                              <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-navy-900 text-white font-mono">
                                 {course.code}
                               </span>
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gold-500/15 text-gold-600 dark:text-gold-400 border border-gold-500/30 font-['Noto_Sans_Ethiopic']">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-['Noto_Sans_Ethiopic']">
                                 {course.duration || '3 ወር'}
                               </span>
                             </div>
-                            <h3 className="text-sm sm:text-base font-bold text-navy-900 dark:text-white mt-1 font-['Noto_Sans_Ethiopic']">
+                            <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white mt-1 font-['Noto_Sans_Ethiopic']">
                               {i18n.language === 'am' ? course.nameAmharic : course.name}
                             </h3>
                           </div>
                         </div>
 
-                        <span className="text-xs font-semibold px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 self-start sm:self-auto">
-                          {selectedGrade}ኛ ክፍል (1 ክፍል)
+                        <span className="text-xs font-medium px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 self-start sm:self-auto font-['Noto_Sans_Ethiopic']">
+                          {selectedGrade}ኛ ክፍል
                         </span>
                       </div>
 
                       {/* Official Modular Ethiopic Milestone Dates */}
                       {(course.startDateEthiopic || course.midExamDateEthiopic || course.finalExamDateEthiopic) && (
-                        <div className="mb-4 p-3 rounded-2xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 flex flex-wrap items-center justify-between gap-2 text-[11px] font-['Noto_Sans_Ethiopic']">
-                          <span className="text-slate-700 dark:text-slate-300 font-medium">
-                            📅 መጀመሪያ: <strong className="text-navy-950 dark:text-amber-300">{course.startDateEthiopic}</strong>
+                        <div className="mb-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] font-['Noto_Sans_Ethiopic']">
+                          <span className="text-slate-600 dark:text-slate-400">
+                            መጀመሪያ: <strong className="text-slate-900 dark:text-slate-200 font-medium">{course.startDateEthiopic}</strong>
                           </span>
-                          <span className="text-slate-700 dark:text-slate-300 font-medium">
-                            📝 Mid: <strong className="text-navy-950 dark:text-amber-300">{course.midExamDateEthiopic}</strong>
+                          <span className="text-slate-600 dark:text-slate-400">
+                            አጋማሽ ፈተና: <strong className="text-slate-900 dark:text-slate-200 font-medium">{course.midExamDateEthiopic}</strong>
                           </span>
-                          <span className="text-slate-700 dark:text-slate-300 font-medium">
-                            🎯 Final: <strong className="text-navy-950 dark:text-amber-300">{course.finalExamDateEthiopic}</strong>
+                          <span className="text-slate-600 dark:text-slate-400">
+                            ማጠቃለያ: <strong className="text-slate-900 dark:text-slate-200 font-medium">{course.finalExamDateEthiopic}</strong>
                           </span>
                         </div>
                       )}
 
-                      {/* Course Teacher Assignment Dropdown (መምህር መድብ) */}
-                      <div className="mb-5 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-                        <label className="block text-xs font-bold text-navy-900 dark:text-slate-200 mb-1.5 flex items-center gap-1.5">
-                          <UserCheck className="w-3.5 h-3.5 text-gold-600" />
-                          መምህር መድብ (Assign Teacher):
+                      {/* Course Teacher Assignment Dropdown */}
+                      <div className="mb-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800">
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
+                          <UserCheck className="w-3.5 h-3.5 text-[#d4af37]" />
+                          {isAmharic ? 'መምህር መድብ' : 'Assign Teacher'}:
                         </label>
                         <div className="flex items-center gap-2">
                           <select
                             value={course.assignedTeacherId || ''}
                             disabled={isAssigning}
                             onChange={(e) => handleAssignTeacher(course.id, e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-gold-500/50 text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-navy-900 dark:text-white"
+                            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37] text-xs sm:text-sm font-medium bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
                           >
-                            <option value="">-- መምህር አልተመደበም (Unassigned) --</option>
+                            <option value="">{isAmharic ? '-- መምህር አልተመደበም --' : '-- Unassigned --'}</option>
                             {teachers.map(t => (
                               <option key={t.id} value={t.id}>
                                 {i18n.language === 'am' ? (t.fullNameAmharic || t.fullName) : t.fullName} ({t.username})
                               </option>
                             ))}
                           </select>
-                          {isAssigning && <Loader2 className="w-4 h-4 animate-spin text-gold-600 shrink-0" />}
+                          {isAssigning && <Loader2 className="w-4 h-4 animate-spin text-[#d4af37] shrink-0" />}
                         </div>
                       </div>
 
                       {/* Calendar Form Fields */}
-                      <div className="space-y-3.5">
+                      <div className="space-y-3">
                         <div>
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
-                            <Clock className="w-3.5 h-3.5 text-navy-600 dark:text-gold-400" />
+                          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                             {t('admin.schedule.startDate')}
                           </label>
                           <input
                             type="date"
                             value={sched.startDate || ''}
                             onChange={(e) => handleDateChange(course.id, 'startDate', e.target.value)}
-                            className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-gold-500/50 text-xs sm:text-sm font-medium"
+                            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37] text-xs sm:text-sm font-medium font-mono"
                           />
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-gold-600" />
+                            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                               {t('admin.schedule.midExamDate')}
                             </label>
                             <input
                               type="date"
                               value={sched.midExamDate || ''}
                               onChange={(e) => handleDateChange(course.id, 'midExamDate', e.target.value)}
-                              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-gold-500/50 text-xs sm:text-sm font-medium"
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37] text-xs sm:text-sm font-medium font-mono"
                             />
                           </div>
 
                           <div>
-                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                               {t('admin.schedule.finalExamDate')}
                             </label>
                             <input
                               type="date"
                               value={sched.finalExamDate || ''}
                               onChange={(e) => handleDateChange(course.id, 'finalExamDate', e.target.value)}
-                              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-gold-500/50 text-xs sm:text-sm font-medium"
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37] text-xs sm:text-sm font-medium font-mono"
                             />
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                    <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
                       <button
                         onClick={() => handleSave(course.id)}
                         disabled={isSaving}
-                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 dark:bg-gold-500 dark:hover:bg-gold-600 text-gold-400 dark:text-navy-950 font-bold text-xs sm:text-sm shadow transition-all active:scale-95"
+                        className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 dark:bg-[#d4af37] dark:hover:bg-[#c49f2e] text-white dark:text-navy-950 font-semibold text-xs sm:text-sm shadow-sm transition-colors duration-150"
                       >
-                        {isSaving ? <Loader2 className="w-4 h-4 animate-spin text-gold-400 dark:text-navy-950" /> : <Save className="w-4 h-4 text-gold-500 dark:text-navy-950" />}
-                        <span>{isSaving ? 'በመመዝገብ ላይ...' : t('admin.schedule.saveBtn')}</span>
+                        {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                        <span>{isSaving ? (isAmharic ? 'በመመዝገብ ላይ...' : 'Saving...') : t('admin.schedule.saveBtn')}</span>
                       </button>
                     </div>
                   </div>
@@ -517,111 +532,119 @@ export const MasterScheduleView: React.FC = () => {
         <div className="space-y-6">
           {/* Summary Stats Row */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-white dark:bg-[#111a2e] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-navy-50 dark:bg-slate-800 flex items-center justify-center text-navy-900 dark:text-gold-400">
-                <Users className="w-5 h-5 text-gold-600" />
+            <div className="bg-white dark:bg-[#111a2e] p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-[#d4af37]">
+                <Users className="w-5 h-5 text-[#d4af37]" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-slate-400 uppercase">መምህራን (Teachers)</span>
-                <div className="text-xl font-black text-navy-900 dark:text-white">{teachers.length}</div>
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{isAmharic ? 'መምህራን' : 'Teachers'}</span>
+                <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">{teachers.length}</div>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#111a2e] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gold-50 dark:bg-slate-800 flex items-center justify-center text-gold-700 dark:text-gold-400">
-                <BookOpen className="w-5 h-5" />
+            <div className="bg-white dark:bg-[#111a2e] p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-[#d4af37]">
+                <BookOpen className="w-5 h-5 text-[#d4af37]" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-slate-400 uppercase">ጠቅላላ ኮርሶች (Courses)</span>
-                <div className="text-xl font-black text-navy-900 dark:text-white">{allCourses.length || 28}</div>
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{isAmharic ? 'ጠቅላላ ኮርሶች' : 'Total Courses'}</span>
+                <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">{allCourses.length}</div>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#111a2e] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-slate-800 flex items-center justify-center text-emerald-700 dark:text-emerald-400">
-                <Layers className="w-5 h-5" />
+            <div className="bg-white dark:bg-[#111a2e] p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-[#d4af37]">
+                <Layers className="w-5 h-5 text-[#d4af37]" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-slate-400 uppercase">ክፍሎች (Grades)</span>
-                <div className="text-xl font-black text-navy-900 dark:text-white">4 - 10</div>
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{isAmharic ? 'የክፍል ደረጃዎች' : 'Grade Levels'}</span>
+                <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">4 – 10</div>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#111a2e] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-slate-800 flex items-center justify-center text-amber-700 dark:text-amber-400">
-                <Database className="w-5 h-5" />
+            <div className="bg-white dark:bg-[#111a2e] p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-[#d4af37]">
+                <Database className="w-5 h-5 text-[#d4af37]" />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-slate-400 uppercase">ዳታቤዝ (DB Engine)</span>
-                <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400">Active / Resilient</div>
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{isAmharic ? 'ዳታቤዝ' : 'Database'}</span>
+                <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-1">Active / Connected</div>
               </div>
             </div>
           </div>
 
           {/* Action: Add New Teacher Button */}
           <div className="flex items-center justify-between">
-            <h2 className="text-base sm:text-lg font-bold text-navy-900 dark:text-white font-['Noto_Sans_Ethiopic']">
-              የመምህራን ማውጫና ምደባ (Teachers Directory & Assignments)
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 font-['Noto_Sans_Ethiopic']">
+              {isAmharic ? 'የመምህራን ማውጫና ምደባ' : 'Teachers Directory & Assignments'}
             </h2>
             <button
               onClick={() => setShowAddTeacherModal(true)}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 dark:bg-gold-500 dark:hover:bg-gold-600 text-gold-400 dark:text-navy-950 font-bold text-xs sm:text-sm shadow transition-all active:scale-95"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 dark:bg-[#d4af37] dark:hover:bg-[#c49f2e] text-white dark:text-navy-950 font-semibold text-xs sm:text-sm shadow-sm transition-colors duration-150"
             >
               <Plus className="w-4 h-4" />
-              <span>አዲስ መምህር መዝግብ (Add Teacher)</span>
+              <span>{isAmharic ? 'አዲስ መምህር መዝግብ' : 'Add Teacher'}</span>
             </button>
           </div>
 
           {/* Teachers List Table */}
-          <div className="bg-white dark:bg-[#111a2e] rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-colors">
+          <div className="bg-white dark:bg-[#111a2e] rounded-xl border border-slate-200 dark:border-slate-800/80 shadow-sm overflow-hidden transition-colors duration-150">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm min-w-[650px]">
-                <thead className="bg-[#0f172a] text-slate-200 text-xs uppercase font-bold border-b border-navy-800">
+                <thead className="bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 text-xs font-semibold border-b border-slate-200 dark:border-slate-800">
                   <tr>
-                    <th className="px-5 py-3.5">የመምህሩ ሙሉ ስም (Name)</th>
-                    <th className="px-5 py-3.5">የተጠቃሚ ስም (Username)</th>
-                    <th className="px-5 py-3.5">ስልክ ቁጥር (Phone Number)</th>
-                    <th className="px-5 py-3.5">የተመደቡባቸው ትምህርቶች (Assigned Courses)</th>
+                    <th className="px-5 py-3.5">{isAmharic ? 'የመምህሩ ሙሉ ስም' : 'Teacher Name'}</th>
+                    <th className="px-5 py-3.5">{isAmharic ? 'የተጠቃሚ ስም' : 'Username'}</th>
+                    <th className="px-5 py-3.5">{isAmharic ? 'ስልክ ቁጥር' : 'Phone Number'}</th>
+                    <th className="px-5 py-3.5">{isAmharic ? 'የተመደቡባቸው ትምህርቶች' : 'Assigned Courses'}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {teachers.map(t => {
-                    const assigned = allCourses.filter(c => c.assignedTeacherId === t.id);
-                    return (
-                      <tr key={t.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                        <td className="px-5 py-4">
-                          <div className="font-bold text-navy-900 dark:text-white font-['Noto_Sans_Ethiopic']">
-                            {t.fullNameAmharic || t.fullName}
-                          </div>
-                          <div className="text-xs text-slate-400">{t.fullName}</div>
-                        </td>
-                        <td className="px-5 py-4 font-mono font-bold text-xs text-navy-900 dark:text-gold-400">
-                          {t.username}
-                        </td>
-                        <td className="px-5 py-4 font-mono text-xs text-slate-700 dark:text-slate-300">
-                          {t.phoneNumber || t.email || '-'}
-                        </td>
-                        <td className="px-5 py-4">
-                          {assigned.length === 0 ? (
-                            <span className="text-xs text-amber-600 dark:text-amber-400 font-semibold italic">
-                              ምንም ኮርስ አልተመደበም
-                            </span>
-                          ) : (
-                            <div className="flex flex-wrap gap-1.5">
-                              {assigned.map(c => (
-                                <span
-                                  key={c.id}
-                                  className="inline-block px-2 py-0.5 rounded-lg text-[11px] font-bold bg-navy-50 dark:bg-slate-800 text-navy-900 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
-                                >
-                                  {c.gradeLevel}ኛ ክፍል ({c.code})
-                                </span>
-                              ))}
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                  {teachers.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-5 py-12 text-center text-slate-400 text-sm">
+                        {isAmharic ? 'በዳታቤዝ ውስጥ የተመዘገቡ መምህራን አልተገኙም' : 'No teachers registered in the database yet.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    teachers.map(t => {
+                      const assigned = allCourses.filter(c => c.assignedTeacherId === t.id);
+                      return (
+                        <tr key={t.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors duration-150">
+                          <td className="px-5 py-3.5">
+                            <div className="font-semibold text-slate-900 dark:text-slate-100 font-['Noto_Sans_Ethiopic']">
+                              {t.fullNameAmharic || t.fullName}
                             </div>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                            <div className="text-xs text-slate-400">{t.fullName}</div>
+                          </td>
+                          <td className="px-5 py-3.5 font-mono text-xs text-slate-700 dark:text-slate-300">
+                            {t.username}
+                          </td>
+                          <td className="px-5 py-3.5 font-mono text-xs text-slate-600 dark:text-slate-400">
+                            {t.phoneNumber || '-'}
+                          </td>
+                          <td className="px-5 py-3.5">
+                            {assigned.length === 0 ? (
+                              <span className="text-xs text-slate-400 italic">
+                                {isAmharic ? 'ምንም ኮርስ አልተመደበም' : 'No courses assigned'}
+                              </span>
+                            ) : (
+                              <div className="flex flex-wrap gap-1.5">
+                                {assigned.map(c => (
+                                  <span
+                                    key={c.id}
+                                    className="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-mono"
+                                  >
+                                    {c.gradeLevel}ኛ ({c.code})
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
@@ -629,67 +652,72 @@ export const MasterScheduleView: React.FC = () => {
         </div>
       )}
 
+      {/* TAB 3B: STUDENTS DATABASE DIRECTORY */}
+      {activeTab === 'STUDENTS_DB' && (
+        <StudentDirectoryPanel />
+      )}
+
       {/* TAB 4: COMPLAINTS MANAGEMENT */}
       {activeTab === 'COMPLAINTS' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-base sm:text-lg font-bold text-navy-900 dark:text-white font-['Noto_Sans_Ethiopic'] flex items-center gap-2">
-              <MessageSquare className="w-5 h-5 text-gold-500" />
-              የተማሪዎች አቤቱታና የድጋፍ መልዕክቶች (Complaints & Support Tickets)
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 font-['Noto_Sans_Ethiopic'] flex items-center gap-2">
+              <MessageSquare className="w-5 h-5 text-[#d4af37]" />
+              <span>{isAmharic ? 'የተማሪዎች አቤቱታዎች' : 'Student Complaints & Inquiries'}</span>
             </h2>
-            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-navy-50 dark:bg-slate-800 text-navy-900 dark:text-gold-400 border border-slate-200 dark:border-slate-700">
-              ጠቅላላ፡ {complaints.length}
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+              {isAmharic ? `ጠቅላላ፡ ${complaints.length}` : `Total: ${complaints.length}`}
             </span>
           </div>
 
           {loadingComplaints ? (
             <div className="py-20 text-center text-slate-400 font-medium flex flex-col items-center justify-center gap-3">
-              <Loader2 className="w-8 h-8 animate-spin text-gold-500" />
-              <span>አቤቱታዎችን በመጫን ላይ...</span>
+              <Loader2 className="w-8 h-8 animate-spin text-[#d4af37]" />
+              <span>{isAmharic ? 'አቤቱታዎችን በመጫን ላይ...' : 'Loading complaints...'}</span>
             </div>
           ) : complaints.length === 0 ? (
-            <div className="p-12 text-center text-slate-400 bg-white dark:bg-[#111a2e] rounded-3xl border border-slate-200 dark:border-slate-800">
-              <MessageSquare className="w-10 h-10 mx-auto mb-3 text-slate-300 dark:text-slate-600" />
-              <p className="text-sm">ምንም የተመዘገበ የተማሪ አቤቱታ የለም (No student complaints found).</p>
+            <div className="p-12 text-center text-slate-400 bg-white dark:bg-[#111a2e] rounded-xl border border-slate-200 dark:border-slate-800">
+              <MessageSquare className="w-8 h-8 mx-auto mb-2.5 text-slate-300 dark:text-slate-600" />
+              <p className="text-xs sm:text-sm">{isAmharic ? 'ምንም የተመዘገበ የተማሪ አቤቱታ የለም' : 'No student complaints found.'}</p>
             </div>
           ) : (
             <div className="space-y-4">
               {complaints.map(item => (
                 <div
                   key={item.id}
-                  className="bg-white dark:bg-[#111a2e] rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3 transition-colors"
+                  className="bg-white dark:bg-[#111a2e] rounded-xl border border-slate-200 dark:border-slate-800/80 p-5 shadow-sm space-y-3 transition-colors duration-150"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
                     <div className="flex items-center gap-2.5">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                      <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
                         item.status === 'RESOLVED'
-                          ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
-                          : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
+                          : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800'
                       }`}>
-                        {item.status === 'RESOLVED' ? 'ተፈትቷል (RESOLVED)' : 'በመጠባበቅ ላይ (PENDING)'}
+                        {item.status === 'RESOLVED' ? (isAmharic ? 'ተፈትቷል' : 'Resolved') : (isAmharic ? 'በመጠባበቅ ላይ' : 'Pending')}
                       </span>
-                      <h3 className="font-bold text-sm text-navy-900 dark:text-white font-['Noto_Sans_Ethiopic']">
+                      <h3 className="font-semibold text-sm text-slate-900 dark:text-slate-100 font-['Noto_Sans_Ethiopic']">
                         {item.subject}
                       </h3>
                     </div>
 
-                    <span className="text-[11px] text-slate-400">
-                      የተላከበት: {new Date(item.createdAt).toLocaleDateString('am-ET')}
+                    <span className="text-[11px] text-slate-400 font-mono">
+                      {new Date(item.createdAt).toLocaleDateString('am-ET')}
                     </span>
                   </div>
 
-                  <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-2xl border border-slate-100 dark:border-slate-800">
+                  <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-lg border border-slate-100 dark:border-slate-800 leading-relaxed font-['Noto_Sans_Ethiopic']">
                     {item.message}
                   </p>
 
                   {/* Existing Admin Reply */}
                   {item.adminReply && (
-                    <div className="p-3.5 rounded-2xl bg-gold-50 dark:bg-slate-900/80 border border-gold-300/70 dark:border-gold-500/40 text-xs">
-                      <div className="flex items-center gap-1.5 text-gold-900 dark:text-gold-400 font-bold mb-1">
-                        <ShieldCheck className="w-4 h-4" />
-                        <span>የአስተዳዳሪ ምላሽ (Admin Response):</span>
+                    <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 text-xs">
+                      <div className="flex items-center gap-1.5 text-slate-900 dark:text-slate-100 font-semibold mb-1">
+                        <ShieldCheck className="w-4 h-4 text-[#d4af37]" />
+                        <span>{isAmharic ? 'የአስተዳዳሪ ምላሽ:' : 'Admin Response:'}</span>
                       </div>
-                      <p className="text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
+                      <p className="text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
                         {item.adminReply}
                       </p>
                     </div>
@@ -702,23 +730,23 @@ export const MasterScheduleView: React.FC = () => {
                         value={replyText}
                         onChange={(e) => setReplyText(e.target.value)}
                         rows={3}
-                        placeholder="ለተማሪው የሚሰጠውን ምላሽ እዚህ ይጻፉ..."
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm focus:ring-2 focus:ring-gold-500/50"
+                        placeholder={isAmharic ? 'ለተማሪው የሚሰጠውን ምላሽ እዚህ ይጻፉ...' : 'Type reply message...'}
+                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37]"
                       />
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => { setReplyingId(null); setReplyText(''); }}
-                          className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold"
+                          className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold"
                         >
-                          ሰርዝ
+                          {isAmharic ? 'ሰርዝ' : 'Cancel'}
                         </button>
                         <button
                           onClick={() => handleReplySubmit(item.id)}
                           disabled={submittingReply || !replyText.trim()}
-                          className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-600 text-navy-950 font-bold text-xs shadow disabled:opacity-50"
+                          className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 dark:bg-[#d4af37] dark:hover:bg-[#c49f2e] text-white dark:text-navy-950 font-semibold text-xs shadow-sm disabled:opacity-50 transition-colors duration-150"
                         >
                           {submittingReply ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                          <span>ምላሹን ላክ (Send Reply)</span>
+                          <span>{isAmharic ? 'ምላሹን ላክ' : 'Send Reply'}</span>
                         </button>
                       </div>
                     </div>
@@ -726,10 +754,10 @@ export const MasterScheduleView: React.FC = () => {
                     <div className="flex justify-end pt-1">
                       <button
                         onClick={() => { setReplyingId(item.id); setReplyText(item.adminReply || ''); }}
-                        className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-navy-900 dark:text-gold-400 font-bold text-xs transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-colors duration-150"
                       >
-                        <Send className="w-3.5 h-3.5" />
-                        <span>{item.adminReply ? 'ምላሹን አስተካክል (Edit Reply)' : 'ምላሽ ስጥ (Reply)'}</span>
+                        <Send className="w-3.5 h-3.5 text-[#d4af37]" />
+                        <span>{item.adminReply ? (isAmharic ? 'ምላሹን አስተካክል' : 'Edit Reply') : (isAmharic ? 'ምላሽ ስጥ' : 'Reply')}</span>
                       </button>
                     </div>
                   )}
@@ -742,124 +770,124 @@ export const MasterScheduleView: React.FC = () => {
 
       {/* Requirement 5: Add Teacher Modal */}
       {showAddTeacherModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-[#111a2e] rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-[95vw] max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="bg-[#0f172a] text-white p-4 sm:p-5 flex items-center justify-between border-b-2 border-gold-500">
-              <div className="flex items-center gap-2.5">
-                <Users className="w-5 h-5 text-gold-400" />
-                <h3 className="font-extrabold text-sm sm:text-base font-['Noto_Sans_Ethiopic']">
-                  አዲስ መምህር መመዝገቢያ (Register Teacher)
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-[#111a2e] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl w-[95vw] max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="bg-[#0f172a] text-white px-5 py-4 flex items-center justify-between border-b border-slate-800">
+              <div className="flex items-center gap-2">
+                <Users className="w-5 h-5 text-[#d4af37]" />
+                <h3 className="font-semibold text-sm sm:text-base font-['Noto_Sans_Ethiopic']">
+                  {isAmharic ? 'አዲስ መምህር መመዝገቢያ' : 'Register New Teacher'}
                 </h3>
               </div>
               <button
                 onClick={() => setShowAddTeacherModal(false)}
-                className="p-1 rounded-xl bg-slate-800 text-slate-400 hover:text-white"
+                className="p-1 rounded-lg text-slate-400 hover:text-white transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateTeacher} className="p-4 sm:p-6 overflow-y-auto space-y-4">
+            <form onSubmit={handleCreateTeacher} className="p-5 sm:p-6 overflow-y-auto space-y-4">
               {teacherCreateError && (
-                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-2">
+                <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{teacherCreateError}</span>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  የመምህሩ ሙሉ ስም በአማርኛ (Amharic Name):
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  {isAmharic ? 'የመምህሩ ሙሉ ስም በአማርኛ' : 'Amharic Name'}:
                 </label>
                 <input
                   type="text"
                   value={newFullNameAmharic}
                   onChange={(e) => setNewFullNameAmharic(e.target.value)}
-                  placeholder="ለምሳሌ፡ መምህር ግርማ ተክሌ"
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-gold-500/50"
+                  placeholder={isAmharic ? 'ለምሳሌ፡ መምህር ግርማ ተክሌ' : 'e.g. Memhir Girma Tekle'}
+                  className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37]"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  ሙሉ ስም በእንግሊዝኛ (English Name):
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  {isAmharic ? 'ሙሉ ስም በእንግሊዝኛ' : 'English Name'}:
                 </label>
                 <input
                   type="text"
                   value={newFullName}
                   onChange={(e) => setNewFullName(e.target.value)}
                   placeholder="e.g. Memhir Girma Tekle"
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-gold-500/50"
+                  className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37]"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    የመግቢያ ስም (Username):
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    {isAmharic ? 'የተጠቃሚ ስም' : 'Username'}:
                   </label>
                   <input
                     type="text"
                     value={newUsername}
                     onChange={(e) => setNewUsername(e.target.value)}
                     placeholder="e.g. teacher3"
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-gold-500/50"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37]"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    የይለፍ ቃል (Password):
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    {isAmharic ? 'የይለፍ ቃል' : 'Password'}:
                   </label>
                   <input
                     type="password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-gold-500/50"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37]"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  ስልክ ቁጥር (Phone Number): <span className="text-rose-500">*</span>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  {isAmharic ? 'ስልክ ቁጥር' : 'Phone Number'}: <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="tel"
                   value={newPhoneNumber}
                   onChange={(e) => setNewPhoneNumber(e.target.value)}
-                  placeholder="0911223344 ወይም +2519..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-gold-500/50"
+                  placeholder="0911223344"
+                  className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37]"
                   required
                 />
               </div>
 
               {/* Course Multi-Select Checkboxes */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  የሚመደቡባቸው ትምህርቶች ወዲያውኑ ይምረጡ (Assign Courses Now):
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  {isAmharic ? 'የሚመደቡባቸው ትምህርቶች ይምረጡ' : 'Assign Courses Now'}:
                 </label>
-                <div className="max-h-40 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 space-y-1 bg-slate-50 dark:bg-slate-900">
+                <div className="max-h-40 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 space-y-1 bg-slate-50 dark:bg-slate-900">
                   {allCourses.length === 0 ? (
-                    <div className="text-xs text-slate-400 p-2">ኮርሶችን በመጫን ላይ...</div>
+                    <div className="text-xs text-slate-400 p-2">{isAmharic ? 'ኮርሶችን በመጫን ላይ...' : 'Loading courses...'}</div>
                   ) : (
                     allCourses.map(c => (
                       <label
                         key={c.id}
-                        className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 cursor-pointer text-xs"
+                        className="flex items-center gap-2 p-1.5 rounded-md hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer text-xs"
                       >
                         <input
                           type="checkbox"
                           checked={selectedCourseIds.includes(c.id)}
                           onChange={() => toggleCourseSelection(c.id)}
-                          className="rounded text-gold-500 focus:ring-gold-500"
+                          className="rounded text-[#d4af37] focus:ring-[#d4af37]"
                         />
-                        <span className="font-semibold text-navy-900 dark:text-slate-200">
+                        <span className="font-medium text-slate-800 dark:text-slate-200 font-['Noto_Sans_Ethiopic']">
                           {c.gradeLevel}ኛ ክፍል - {c.code}: {c.nameAmharic || c.name}
                         </span>
                       </label>
@@ -872,17 +900,17 @@ export const MasterScheduleView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddTeacherModal(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold"
+                  className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
                 >
-                  ሰርዝ
+                  {isAmharic ? 'ሰርዝ' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   disabled={creatingTeacher}
-                  className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-navy-950 font-bold text-xs sm:text-sm shadow active:scale-95 disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 dark:bg-[#d4af37] dark:hover:bg-[#c49f2e] text-white dark:text-navy-950 font-semibold text-xs sm:text-sm shadow-sm transition-colors duration-150 disabled:opacity-50"
                 >
                   {creatingTeacher && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>{creatingTeacher ? 'በመመዝገብ ላይ...' : 'መምህሩን መዝግብ (Register)'}</span>
+                  <span>{creatingTeacher ? (isAmharic ? 'በመመዝገብ ላይ...' : 'Registering...') : (isAmharic ? 'መምህሩን መዝግብ' : 'Register')}</span>
                 </button>
               </div>
             </form>

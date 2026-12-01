@@ -5,6 +5,7 @@ import { PostgresCourseRepo } from '../../../infrastructure/database/postgres/Po
 import { PostgresScheduleRepo } from '../../../infrastructure/database/postgres/PostgresScheduleRepo';
 import { PostgresComplaintRepo } from '../../../infrastructure/database/postgres/PostgresComplaintRepo';
 import { Complaint } from '../../../domain/entities/Complaint';
+import { Student } from '../../../domain/entities/Student';
 import { MaterialUseCase } from '../../../application/use-cases/MaterialUseCase';
 import { LocalFileStorageAdapter } from '../../../infrastructure/storage/LocalFileStorageAdapter';
 export declare class StudentController {
@@ -16,9 +17,9 @@ export declare class StudentController {
     private readonly fileStorage;
     private readonly complaintRepo;
     constructor(studentRepo: PostgresStudentRepo, gradeRepo: PostgresGradeRepo, courseRepo: PostgresCourseRepo, scheduleRepo: PostgresScheduleRepo, materialUseCase: MaterialUseCase, fileStorage: LocalFileStorageAdapter, complaintRepo: PostgresComplaintRepo);
-    private resolveStudentId;
+    private resolveStudent;
     getDashboard(req: any): Promise<{
-        student: import("../../../domain/entities/Student").Student;
+        student: Student;
         courses: import("../../../domain/entities/Course").Course[];
         courseCount: number;
         materialsCount: number;
@@ -40,17 +41,17 @@ export declare class StudentController {
         }[];
     }>;
     getReportCard(req: any, year?: string): Promise<{
-        student: import("../../../domain/entities/Student").Student;
+        student: Student;
         academicYear: string;
         entries: {
             courseId: string;
             courseCode: string;
             courseName: string;
             courseNameAmharic: string;
-            midMark: number;
-            finalMark: number;
-            totalScore: number;
-            passStatus: string;
+            midMark: any;
+            finalMark: any;
+            totalScore: any;
+            passStatus: any;
         }[];
         averageScore: number;
         overallStatus: string;

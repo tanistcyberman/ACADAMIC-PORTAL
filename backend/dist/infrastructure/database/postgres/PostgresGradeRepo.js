@@ -22,10 +22,6 @@ let PostgresGradeRepo = class PostgresGradeRepo {
         this.db = db;
     }
     async findById(id) {
-        if (!this.db.getIsConnected()) {
-            const mem = this.db.getMemoryStore().grade_records.find(g => g.id === id);
-            return mem ? this.mapRow(mem) : null;
-        }
         const res = await this.db.query(`SELECT g.*, s.student_code, s.full_name as student_name, s.full_name_amharic as student_name_amharic, s.grade_level,
               c.name as course_name, c.name_amharic as course_name_amharic
        FROM grade_records g
@@ -35,11 +31,6 @@ let PostgresGradeRepo = class PostgresGradeRepo {
         return res.rows.length > 0 ? this.mapRow(res.rows[0]) : null;
     }
     async findByStudentId(studentId) {
-        if (!this.db.getIsConnected()) {
-            return this.db.getMemoryStore().grade_records
-                .filter(g => g.student_id === studentId)
-                .map(g => this.mapRow(g));
-        }
         const res = await this.db.query(`SELECT g.*, s.student_code, s.full_name as student_name, s.full_name_amharic as student_name_amharic, s.grade_level,
               c.name as course_name, c.name_amharic as course_name_amharic
        FROM grade_records g
@@ -47,21 +38,9 @@ let PostgresGradeRepo = class PostgresGradeRepo {
        LEFT JOIN courses c ON g.course_id = c.id
        WHERE g.student_id = $1
        ORDER BY c.code ASC`, [studentId]);
-        if (res.rows.length === 0 && !this.db.getIsConnected()) {
-            return this.db.getMemoryStore().grade_records
-                .filter(g => g.student_id === studentId)
-                .map(g => this.mapRow(g));
-        }
         return res.rows.map(r => this.mapRow(r));
     }
     async findByCourseAndGrade(courseId, gradeLevel) {
-        if (!this.db.getIsConnected()) {
-            const students = this.db.getMemoryStore().students.filter(s => s.grade_level === gradeLevel);
-            const studentIds = new Set(students.map(s => s.id));
-            return this.db.getMemoryStore().grade_records
-                .filter(g => g.course_id === courseId && (studentIds.has(g.student_id) || g.grade_level === gradeLevel))
-                .map(g => this.mapRow(g));
-        }
         const res = await this.db.query(`SELECT g.*, s.student_code, s.full_name as student_name, s.full_name_amharic as student_name_amharic, s.grade_level,
               c.name as course_name, c.name_amharic as course_name_amharic
        FROM grade_records g
@@ -69,13 +48,6 @@ let PostgresGradeRepo = class PostgresGradeRepo {
        JOIN courses c ON g.course_id = c.id
        WHERE g.course_id = $1 AND s.grade_level = $2
        ORDER BY s.student_code ASC`, [courseId, gradeLevel]);
-        if (res.rows.length === 0 && !this.db.getIsConnected()) {
-            const students = this.db.getMemoryStore().students.filter(s => s.grade_level === gradeLevel);
-            const studentIds = new Set(students.map(s => s.id));
-            return this.db.getMemoryStore().grade_records
-                .filter(g => g.course_id === courseId && (studentIds.has(g.student_id) || g.grade_level === gradeLevel))
-                .map(g => this.mapRow(g));
-        }
         return res.rows.map(r => this.mapRow(r));
     }
     async findAll() {
@@ -85,9 +57,6 @@ let PostgresGradeRepo = class PostgresGradeRepo {
        LEFT JOIN students s ON g.student_id = s.id
        LEFT JOIN courses c ON g.course_id = c.id
        ORDER BY s.grade_level ASC, s.student_code ASC`);
-        if (res.rows.length === 0 && !this.db.getIsConnected()) {
-            return this.db.getMemoryStore().grade_records.map(g => this.mapRow(g));
-        }
         return res.rows.map(r => this.mapRow(r));
     }
     async save(grade) {
@@ -112,26 +81,6 @@ let PostgresGradeRepo = class PostgresGradeRepo {
             grade.passStatus.getStatus(),
             grade.updatedAt
         ]);
-        const memList = this.db.getMemoryStore().grade_records;
-        const idx = memList.findIndex(g => g.student_id === grade.studentId && g.course_id === grade.courseId && g.academic_year === grade.academicYear);
-        const stu = this.db.getMemoryStore().students.find(s => s.id === grade.studentId);
-        const crs = this.db.getMemoryStore().courses.find(c => c.id === grade.courseId);
-        const row = {
-            id: grade.id,
-            student_id: grade.studentId,
-            course_id: grade.courseId,
-            academic_year: grade.academicYear,
-            mid_mark: grade.midMark ? grade.midMark.getValue() : null,
-            final_mark: grade.finalMark ? grade.finalMark.getValue() : null,
-            total_score: grade.totalScore ? grade.totalScore.getValue() : null,
-            pass_status: grade.passStatus.getStatus(),
-            grade_level: stu ? stu.grade_level : (crs ? crs.grade_level : undefined),
-            updated_at: grade.updatedAt
-        };
-        if (idx >= 0)
-            memList[idx] = row;
-        else
-            memList.push(row);
         return grade;
     }
     async saveBatch(grades) {
@@ -146,11 +95,6 @@ let PostgresGradeRepo = class PostgresGradeRepo {
        JOIN students s ON g.student_id = s.id
        JOIN courses c ON g.course_id = c.id
        WHERE g.academic_year = $1`, [academicYear]);
-        if (res.rows.length === 0 && !this.db.getIsConnected()) {
-            return this.db.getMemoryStore().grade_records
-                .filter(g => g.academic_year === academicYear)
-                .map(g => this.mapRow(g));
-        }
         return res.rows.map(r => this.mapRow(r));
     }
     mapRow(row) {

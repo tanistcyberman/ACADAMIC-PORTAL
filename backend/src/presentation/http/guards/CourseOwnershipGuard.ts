@@ -42,18 +42,6 @@ export class CourseOwnershipGuard implements CanActivate {
 
     const teacherId = user.sub || user.id;
 
-    // Check memory store first for instant resilient resolution
-    const memCourse = this.db.getMemoryStore().courses.find(c => c.id === courseId);
-    if (memCourse) {
-      const assigned = memCourse.teacher_id || memCourse.assigned_teacher_id || memCourse.assignedTeacherId;
-      if (assigned !== teacherId) {
-        throw new ForbiddenException(
-          'ይህንን ትምህርት ለማስተካከል ወይም ነጥብ ለመመዝገብ ፈቃድ የለዎትም (You can only access courses assigned to you)',
-        );
-      }
-      return true;
-    }
-
     const result = await this.db.query(
       `SELECT id, teacher_id FROM courses WHERE id = $1`,
       [courseId],

@@ -12,12 +12,13 @@ async function bootstrap() {
     const logger = new common_1.Logger('AcademicPortalServer');
     const app = await core_1.NestFactory.create(app_module_1.AppModule);
     app.enableCors({
-        origin: '*',
+        origin: 'acadamic-portal.vercel.app',
         methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
         credentials: true,
     });
     const uploadDir = configuration_1.configuration.uploadDir;
     app.use('/uploads', express.static(uploadDir));
+    await app.init();
     const dbService = app.get(DatabaseService_1.DatabaseService);
     try {
         await (0, seed_1.runSeed)(dbService);

@@ -65,10 +65,10 @@ exports.AppModule = AppModule = __decorate([
             CourseOwnershipGuard_1.CourseOwnershipGuard,
             {
                 provide: AuthUseCase_1.AuthUseCase,
-                useFactory: (userRepo, jwtService) => {
-                    return new AuthUseCase_1.AuthUseCase(userRepo, jwtService);
+                useFactory: (userRepo, jwtService, studentRepo) => {
+                    return new AuthUseCase_1.AuthUseCase(userRepo, jwtService, studentRepo);
                 },
-                inject: [PostgresUserRepo_1.PostgresUserRepo, jwt_1.JwtService],
+                inject: [PostgresUserRepo_1.PostgresUserRepo, jwt_1.JwtService, PostgresStudentRepo_1.PostgresStudentRepo],
             },
             {
                 provide: PromoteStudentsUseCase_1.PromoteStudentsUseCase,
@@ -86,10 +86,10 @@ exports.AppModule = AppModule = __decorate([
             },
             {
                 provide: ImportStudentsUseCase_1.ImportStudentsUseCase,
-                useFactory: (studentRepo) => {
-                    return new ImportStudentsUseCase_1.ImportStudentsUseCase(studentRepo);
+                useFactory: (studentRepo, userRepo) => {
+                    return new ImportStudentsUseCase_1.ImportStudentsUseCase(studentRepo, userRepo);
                 },
-                inject: [PostgresStudentRepo_1.PostgresStudentRepo],
+                inject: [PostgresStudentRepo_1.PostgresStudentRepo, PostgresUserRepo_1.PostgresUserRepo],
             },
             {
                 provide: ExportGradesUseCase_1.ExportGradesUseCase,

@@ -1,4 +1,5 @@
 import { StudentRepositoryPort } from '../ports/out/StudentRepositoryPort';
+import { UserRepositoryPort } from '../ports/out/UserRepositoryPort';
 import { Student } from '../../domain/entities/Student';
 export interface CSVStudentRow {
     fullName: string;
@@ -22,7 +23,8 @@ export interface CSVPreviewResult {
 }
 export declare class ImportStudentsUseCase {
     private readonly studentRepo;
-    constructor(studentRepo: StudentRepositoryPort);
+    private readonly userRepo?;
+    constructor(studentRepo: StudentRepositoryPort, userRepo?: UserRepositoryPort);
     validateCsvRow(row: any, rowNumber: number): RowValidationResult;
     previewCsv(csvContent: string): Promise<CSVPreviewResult>;
     commitImport(validRows: CSVStudentRow[]): Promise<Student[]>;

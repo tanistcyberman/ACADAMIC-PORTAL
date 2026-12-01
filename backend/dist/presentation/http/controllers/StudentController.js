@@ -36,30 +36,38 @@ let StudentController = class StudentController {
         this.fileStorage = fileStorage;
         this.complaintRepo = complaintRepo;
     }
-    async resolveStudentId(req) {
-        if (req.user.role === 'STUDENT') {
-            if (!req.user.studentId) {
-                throw new common_1.UnauthorizedException('Student profile not mapped to account');
-            }
-            return req.user.studentId;
+    async resolveStudent(req) {
+        const rawId = req.query?.studentId || req.user?.studentId;
+        if (rawId && String(rawId).trim() !== '' && String(rawId).trim() !== 'undefined') {
+            const cleanId = String(rawId).trim();
+            const byId = await this.studentRepo.findById(cleanId);
+            if (byId)
+                return byId;
+            const byCode = await this.studentRepo.findByCode(cleanId);
+            if (byCode)
+                return byCode;
         }
-        if (req.query.studentId) {
-            return req.query.studentId;
+        const phone = req.user?.phoneNumber || req.user?.username;
+        if (phone) {
+            const byPhone = await this.studentRepo.findByPhone(phone);
+            if (byPhone)
+                return byPhone;
+        }
+        if (req.user?.username) {
+            const byCode = await this.studentRepo.findByCode(req.user.username);
+            if (byCode)
+                return byCode;
         }
         const all = await this.studentRepo.findAll();
         if (all.length > 0)
-            return all[0].id;
-        throw new common_1.NotFoundException('No students found');
+            return all[0];
+        throw new common_1.NotFoundException('የተማሪ መረጃ አልተገኘም (Student record not found)');
     }
     async getDashboard(req) {
-        const studentId = await this.resolveStudentId(req);
-        const student = await this.studentRepo.findById(studentId);
-        if (!student) {
-            throw new common_1.NotFoundException('Student record not found');
-        }
+        const student = await this.resolveStudent(req);
         const courses = await this.courseRepo.findByGrade(student.gradeLevel);
         const schedules = await this.scheduleRepo.findByGrade(student.gradeLevel);
-        const grades = await this.gradeRepo.findByStudentId(studentId);
+        const grades = await this.gradeRepo.findByStudentId(student.id);
         const materials = await this.materialUseCase.getMaterialsByGrade(student.gradeLevel);
         const now = new Date();
         let minStartDate = null;
@@ -81,7 +89,10 @@ let StudentController = class StudentController {
         }
         const completedGrades = grades.filter(g => g.totalScore !== null);
         const averageScore = completedGrades.length > 0
-            ? Math.round((completedGrades.reduce((sum, g) => sum + g.totalScore.getValue(), 0) / completedGrades.length) * 100) / 100
+            ? Math.round((completedGrades.reduce((sum, g) => {
+                const val = typeof g.totalScore?.getValue === 'function' ? g.totalScore.getValue() : Number(g.totalScore);
+                return sum + (isNaN(val) ? 0 : val);
+            }, 0) / completedGrades.length) * 100) / 100
             : null;
         return {
             student,
@@ -99,18 +110,12 @@ let StudentController = class StudentController {
         };
     }
     async getTimeline(req) {
-        const studentId = await this.resolveStudentId(req);
-        const student = await this.studentRepo.findById(studentId);
-        if (!student)
-            throw new common_1.NotFoundException('Student record not found');
+        const student = await this.resolveStudent(req);
         const schedules = await this.scheduleRepo.findByGrade(student.gradeLevel);
         return schedules;
     }
     async getMaterials(req) {
-        const studentId = await this.resolveStudentId(req);
-        const student = await this.studentRepo.findById(studentId);
-        if (!student)
-            throw new common_1.NotFoundException('Student record not found');
+        const student = await this.resolveStudent(req);
         const materials = await this.materialUseCase.getMaterialsByGrade(student.gradeLevel);
         const courses = await this.courseRepo.findByGrade(student.gradeLevel);
         const courseGroups = courses.map(course => ({
@@ -123,27 +128,37 @@ let StudentController = class StudentController {
         };
     }
     async getReportCard(req, year) {
-        const studentId = await this.resolveStudentId(req);
-        const student = await this.studentRepo.findById(studentId);
-        if (!student)
-            throw new common_1.NotFoundException('Student record not found');
+        const student = await this.resolveStudent(req);
         const courses = await this.courseRepo.findByGrade(student.gradeLevel);
-        const grades = await this.gradeRepo.findByStudentId(studentId);
+        const grades = await this.gradeRepo.findByStudentId(student.id);
         const academicYear = year || '2026 E.C.';
         const reportEntries = courses.map(course => {
-            const g = grades.find(record => record.courseId === course.id && record.academicYear === academicYear);
+            const g = grades.find(record => record.courseId === course.id &&
+                (!year || record.academicYear === academicYear)) || grades.find(record => record.courseId === course.id);
+            const midVal = g?.midMark != null
+                ? (typeof g.midMark.getValue === 'function' ? g.midMark.getValue() : Number(g.midMark))
+                : null;
+            const finalVal = g?.finalMark != null
+                ? (typeof g.finalMark.getValue === 'function' ? g.finalMark.getValue() : Number(g.finalMark))
+                : null;
+            const totalVal = g?.totalScore != null
+                ? (typeof g.totalScore.getValue === 'function' ? g.totalScore.getValue() : Number(g.totalScore))
+                : null;
+            const passVal = g?.passStatus != null
+                ? (typeof g.passStatus.getStatus === 'function' ? g.passStatus.getStatus() : String(g.passStatus))
+                : 'PENDING';
             return {
                 courseId: course.id,
                 courseCode: course.code,
                 courseName: course.name,
                 courseNameAmharic: course.nameAmharic,
-                midMark: g?.midMark ? g.midMark.getValue() : null,
-                finalMark: g?.finalMark ? g.finalMark.getValue() : null,
-                totalScore: g?.totalScore ? g.totalScore.getValue() : null,
-                passStatus: g?.passStatus ? g.passStatus.getStatus() : 'PENDING'
+                midMark: midVal,
+                finalMark: finalVal,
+                totalScore: totalVal,
+                passStatus: passVal
             };
         });
-        const evaluatedGrades = reportEntries.filter(r => r.totalScore !== null);
+        const evaluatedGrades = reportEntries.filter(r => r.totalScore !== null && !isNaN(r.totalScore));
         const averageScore = evaluatedGrades.length > 0
             ? Math.round((evaluatedGrades.reduce((sum, r) => sum + r.totalScore, 0) / evaluatedGrades.length) * 100) / 100
             : null;
@@ -174,10 +189,8 @@ let StudentController = class StudentController {
         if (!dto.subject || !dto.message) {
             throw new common_1.BadRequestException('ርዕስ እና መልእክት ማስገባት ግዴታ ነው (Subject and message are required)');
         }
-        const studentId = await this.resolveStudentId(req);
-        const student = await this.studentRepo.findById(studentId);
-        if (!student)
-            throw new common_1.NotFoundException('የተማሪው መረጃ አልተገኘም (Student record not found)');
+        const student = await this.resolveStudent(req);
+        const studentId = student.id;
         const course = dto.courseId ? await this.courseRepo.findById(dto.courseId) : null;
         const complaintId = `cmp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
         const complaint = new Complaint_1.Complaint(complaintId, studentId, dto.subject.trim(), dto.message.trim(), dto.courseId || null, null, 'PENDING', null, null, new Date(), student.fullName, student.fullNameAmharic, student.studentCode, course?.name, course?.nameAmharic);
@@ -185,8 +198,8 @@ let StudentController = class StudentController {
         return { success: true, complaint };
     }
     async getComplaints(req) {
-        const studentId = await this.resolveStudentId(req);
-        return await this.complaintRepo.findByStudentId(studentId);
+        const student = await this.resolveStudent(req);
+        return await this.complaintRepo.findByStudentId(student.id);
     }
 };
 exports.StudentController = StudentController;

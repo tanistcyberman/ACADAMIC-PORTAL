@@ -1,7 +1,10 @@
 import { UserRepositoryPort } from '../ports/out/UserRepositoryPort';
+import { StudentRepositoryPort } from '../ports/out/StudentRepositoryPort';
 import * as bcrypt from 'bcryptjs';
 import { JwtService } from '@nestjs/jwt';
 import { User, UserRole } from '../../domain/entities/User';
+import { Student } from '../../domain/entities/Student';
+import { normalizeEthiopianPhone } from '../../domain/utils/phone';
 
 export interface LoginDto {
   username?: string;
@@ -14,7 +17,6 @@ export interface AuthResult {
   user: {
     id: string;
     username: string;
-    email: string;
     phoneNumber?: string;
     role: UserRole;
     fullName: string;
@@ -26,7 +28,8 @@ export interface AuthResult {
 export class AuthUseCase {
   constructor(
     private readonly userRepo: UserRepositoryPort,
-    private readonly jwtService: JwtService
+    private readonly jwtService: JwtService,
+    private readonly studentRepo?: StudentRepositoryPort
   ) {}
 
   public async login(dto: LoginDto): Promise<AuthResult> {
@@ -51,6 +54,12 @@ export class AuthUseCase {
         isMatch = await bcrypt.compare(cleanPassword, user.passwordHash);
         if (!isMatch && dto.password !== cleanPassword) {
           isMatch = await bcrypt.compare(dto.password, user.passwordHash);
+        }
+        if (!isMatch) {
+          const normPass = normalizeEthiopianPhone(cleanPassword);
+          if (normPass && normPass !== cleanPassword) {
+            isMatch = await bcrypt.compare(normPass, user.passwordHash);
+          }
         }
       } catch {
         isMatch = false;
@@ -77,7 +86,6 @@ export class AuthUseCase {
       user: {
         id: user.id,
         username: user.username,
-        email: user.email,
         phoneNumber: user.phoneNumber,
         role: user.role,
         fullName: user.fullName,
@@ -94,6 +102,8 @@ export class AuthUseCase {
     phoneNumber: string;
     password: string;
     role?: UserRole;
+    gradeLevel?: number;
+    gender?: 'M' | 'F';
     studentId?: string;
   }): Promise<AuthResult> {
     if (!dto || !dto.username || !dto.fullName || !dto.phoneNumber || !dto.password) {
@@ -114,17 +124,54 @@ export class AuthUseCase {
     const passwordHash = await bcrypt.hash(dto.password.trim(), 10);
     const role: UserRole = dto.role === 'TEACHER' ? 'TEACHER' : 'STUDENT';
     const userId = `usr_${role.toLowerCase()}_${Date.now()}`;
-    const studentId = role === 'STUDENT' ? (dto.studentId || `stu_${Date.now().toString().slice(-6)}`) : undefined;
-    const email = `${cleanUsername}@portal.local`;
+    const cleanFullName = dto.fullName.trim();
+    const cleanFullNameAmharic = dto.fullNameAmharic?.trim() || cleanFullName;
+
+    let studentId: string | undefined = undefined;
+    if (role === 'STUDENT') {
+      const gradeLevel = Number(dto.gradeLevel) || 4;
+      if (gradeLevel < 4 || gradeLevel > 10) {
+        throw new Error('ክፍል ከ 4 እስከ 10 መሆን አለበት (Grade level must be between 4 and 10)');
+      }
+      const gender: 'M' | 'F' = dto.gender === 'F' ? 'F' : 'M';
+
+      if (this.studentRepo) {
+        const existingStudents = await this.studentRepo.findAll();
+        const existingCodes = new Set(existingStudents.map(s => s.studentCode));
+        let studentCode = '';
+        do {
+          const randomPart = Math.floor(1000 + Math.random() * 9000);
+          studentCode = `STU-${gradeLevel.toString().padStart(2, '0')}-${randomPart}`;
+        } while (existingCodes.has(studentCode));
+
+        const newStudentId = `stu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+        const student = new Student(
+          newStudentId,
+          studentCode,
+          cleanFullName,
+          cleanFullNameAmharic,
+          gradeLevel,
+          gender,
+          '1',
+          'ACTIVE',
+          new Date(),
+          cleanPhone
+        );
+        await this.studentRepo.save(student);
+        studentId = student.id;
+      } else {
+        studentId = dto.studentId || `stu_${Date.now().toString().slice(-6)}`;
+      }
+    }
 
     const user = new User(
       userId,
       cleanUsername,
-      email,
+      '',
       passwordHash,
       role,
-      dto.fullName.trim(),
-      dto.fullNameAmharic?.trim() || dto.fullName.trim(),
+      cleanFullName,
+      cleanFullNameAmharic,
       studentId,
       new Date(),
       cleanPhone
@@ -143,12 +190,67 @@ export class AuthUseCase {
     return {
       id: user.id,
       username: user.username,
-      email: user.email,
       phoneNumber: user.phoneNumber,
       role: user.role,
       fullName: user.fullName,
       fullNameAmharic: user.fullNameAmharic,
       studentId: user.studentId
+    };
+  }
+
+  public async changePassword(userId: string, currentPassword?: string, newPassword?: string) {
+    if (!currentPassword || !newPassword) {
+      throw new Error('የአሁኑ እና አዲሱ የይለፍ ቃል መሞላት አለባቸው (Current and new password are required)');
+    }
+
+    const cleanCurrent = currentPassword.trim();
+    const cleanNew = newPassword.trim();
+
+    if (cleanNew.length < 6) {
+      throw new Error('አዲሱ የይለፍ ቃል ቢያንስ 6 ፊደላት ወይም ቁጥሮች መሆን አለበት (New password must be at least 6 characters)');
+    }
+
+    const user = await this.userRepo.findById(userId);
+    if (!user) {
+      throw new Error('ተጠቃሚው አልተገኘም (User not found)');
+    }
+
+    let isMatch = false;
+    if (user.passwordHash) {
+      isMatch = await bcrypt.compare(cleanCurrent, user.passwordHash);
+      if (!isMatch && currentPassword !== cleanCurrent) {
+        isMatch = await bcrypt.compare(currentPassword, user.passwordHash);
+      }
+      if (!isMatch) {
+        const normPass = normalizeEthiopianPhone(cleanCurrent);
+        if (normPass && normPass !== cleanCurrent) {
+          isMatch = await bcrypt.compare(normPass, user.passwordHash);
+        }
+      }
+    }
+
+    if (!isMatch) {
+      throw new Error('የአሁኑ የይለፍ ቃል ትክክል አይደለም (Current password is incorrect)');
+    }
+
+    const newHash = await bcrypt.hash(cleanNew, 10);
+    const updatedUser = new User(
+      user.id,
+      user.username,
+      '',
+      newHash,
+      user.role,
+      user.fullName,
+      user.fullNameAmharic,
+      user.studentId,
+      user.createdAt,
+      user.phoneNumber
+    );
+
+    await this.userRepo.save(updatedUser);
+    return {
+      success: true,
+      message: 'የይለፍ ቃል በተሳካ ሁኔታ ተቀይሯል (Password changed successfully)'
     };
   }
 }

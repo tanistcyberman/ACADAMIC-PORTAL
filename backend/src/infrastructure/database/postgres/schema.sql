@@ -5,7 +5,6 @@ SET client_encoding = 'UTF8';
 CREATE TABLE IF NOT EXISTS users (
     id VARCHAR(64) PRIMARY KEY,
     username VARCHAR(100) UNIQUE NOT NULL,
-    email VARCHAR(150),
     phone_number VARCHAR(50),
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(32) NOT NULL,
@@ -42,22 +41,6 @@ CREATE TABLE IF NOT EXISTS courses (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- Migration check for existing installations
-ALTER TABLE courses ADD COLUMN IF NOT EXISTS teacher_id VARCHAR(64);
-ALTER TABLE courses ADD COLUMN IF NOT EXISTS duration VARCHAR(50);
-ALTER TABLE courses ADD COLUMN IF NOT EXISTS start_date_ethiopic VARCHAR(50);
-ALTER TABLE courses ADD COLUMN IF NOT EXISTS mid_exam_date_ethiopic VARCHAR(50);
-ALTER TABLE courses ADD COLUMN IF NOT EXISTS final_exam_date_ethiopic VARCHAR(50);
-
-ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_number VARCHAR(50);
-ALTER TABLE users ALTER COLUMN email DROP NOT NULL;
-ALTER TABLE students ADD COLUMN IF NOT EXISTS phone_number VARCHAR(50);
-
-ALTER TABLE schedules ADD COLUMN IF NOT EXISTS duration VARCHAR(50);
-ALTER TABLE schedules ADD COLUMN IF NOT EXISTS start_date_ethiopic VARCHAR(50);
-ALTER TABLE schedules ADD COLUMN IF NOT EXISTS mid_exam_date_ethiopic VARCHAR(50);
-ALTER TABLE schedules ADD COLUMN IF NOT EXISTS final_exam_date_ethiopic VARCHAR(50);
-
 -- Master Schedule (Start, Mid, Final dates)
 CREATE TABLE IF NOT EXISTS schedules (
     id VARCHAR(64) PRIMARY KEY,
@@ -68,8 +51,27 @@ CREATE TABLE IF NOT EXISTS schedules (
     start_date DATE NOT NULL,
     mid_exam_date DATE NOT NULL,
     final_exam_date DATE NOT NULL,
+    duration VARCHAR(50),
+    start_date_ethiopic VARCHAR(50),
+    mid_exam_date_ethiopic VARCHAR(50),
+    final_exam_date_ethiopic VARCHAR(50),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Migration check for existing installations
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS teacher_id VARCHAR(64);
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS duration VARCHAR(50);
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS start_date_ethiopic VARCHAR(50);
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS mid_exam_date_ethiopic VARCHAR(50);
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS final_exam_date_ethiopic VARCHAR(50);
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_number VARCHAR(50);
+ALTER TABLE students ADD COLUMN IF NOT EXISTS phone_number VARCHAR(50);
+
+ALTER TABLE schedules ADD COLUMN IF NOT EXISTS duration VARCHAR(50);
+ALTER TABLE schedules ADD COLUMN IF NOT EXISTS start_date_ethiopic VARCHAR(50);
+ALTER TABLE schedules ADD COLUMN IF NOT EXISTS mid_exam_date_ethiopic VARCHAR(50);
+ALTER TABLE schedules ADD COLUMN IF NOT EXISTS final_exam_date_ethiopic VARCHAR(50);
 
 -- Materials table (Files up to 10MB per course)
 CREATE TABLE IF NOT EXISTS materials (

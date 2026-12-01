@@ -61,10 +61,10 @@ import { StudentController } from './http/controllers/StudentController';
     // Use Case factories
     {
       provide: AuthUseCase,
-      useFactory: (userRepo: PostgresUserRepo, jwtService: any) => {
-        return new AuthUseCase(userRepo, jwtService);
+      useFactory: (userRepo: PostgresUserRepo, jwtService: any, studentRepo: PostgresStudentRepo) => {
+        return new AuthUseCase(userRepo, jwtService, studentRepo);
       },
-      inject: [PostgresUserRepo, JwtService],
+      inject: [PostgresUserRepo, JwtService, PostgresStudentRepo],
     },
     {
       provide: PromoteStudentsUseCase,
@@ -82,10 +82,10 @@ import { StudentController } from './http/controllers/StudentController';
     },
     {
       provide: ImportStudentsUseCase,
-      useFactory: (studentRepo: PostgresStudentRepo) => {
-        return new ImportStudentsUseCase(studentRepo);
+      useFactory: (studentRepo: PostgresStudentRepo, userRepo: PostgresUserRepo) => {
+        return new ImportStudentsUseCase(studentRepo, userRepo);
       },
-      inject: [PostgresStudentRepo],
+      inject: [PostgresStudentRepo, PostgresUserRepo],
     },
     {
       provide: ExportGradesUseCase,

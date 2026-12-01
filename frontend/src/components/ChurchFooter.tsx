@@ -4,15 +4,15 @@ export const ChurchFooter: React.FC = () => {
   return (
     <footer className="w-full bg-[#0a0f1d] border-t-2 border-[#d4af37]/60 text-slate-300 select-none overflow-hidden mt-auto">
       {/* Top Silhouette Section - Authentic Ethiopian Church Skyline */}
-      <div className="relative w-full h-44 sm:h-56 md:h-64 flex items-end justify-center bg-gradient-to-b from-[#0f172a] via-[#0d1424] to-[#0a0f1d] overflow-hidden">
-        {/* Subtle Golden Horizon Foundation Glow Line */}
-        <div className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#d4af37]/60 to-transparent z-10" />
+      <div className="relative w-full h-44 sm:h-56 md:h-64 flex items-end justify-center bg-[#0f172a] overflow-hidden">
+        {/* Subtle Golden Horizon Foundation Line */}
+        <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-[#d4af37]/60 z-10" />
 
-        {/* Authentic Church Skyline Vector Background */}
+        {/* Authentic Church Skyline Vector Background - Enriched & scaled 2.5x specifically on mobile phones */}
         <img
           src="/potrace_gold.svg"
           alt="Ethiopian Orthodox Church Skyline"
-          className="w-full h-full object-contain object-bottom pointer-events-none select-none drop-shadow-[0_0_25px_rgba(212,175,55,0.12)]"
+          className="w-full h-full object-contain object-bottom pointer-events-none select-none drop-shadow-[0_0_25px_rgba(212,175,55,0.12)] scale-[2.5] sm:scale-100 origin-bottom transition-transform"
         />
       </div>
 
@@ -28,7 +28,7 @@ export const ChurchFooter: React.FC = () => {
           />
           <div>
             <h3 className="text-white font-bold text-sm sm:text-base tracking-wide font-['Noto_Sans_Ethiopic']">
-              የቀጣይ ትምህርት ክትትል ክፍል
+              የተከታታይ ትምህርት ክትትል ክፍል
             </h3>
             <p className="text-[#d4af37] text-xs font-medium font-['Noto_Sans_Ethiopic']">
               ትውልድን በእውቀትና በሃይማኖት ማነፅ

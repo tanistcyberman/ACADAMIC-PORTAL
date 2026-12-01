@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, Printer, X, Shield, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Award, Printer, X, Shield, CheckCircle2 } from 'lucide-react';
 
 interface StudentCertificateModalProps {
   isOpen: boolean;
@@ -33,28 +33,29 @@ export const StudentCertificateModal: React.FC<StudentCertificateModalProps> = (
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl border-4 border-[#d4af37] shadow-2xl w-full max-w-3xl overflow-hidden relative my-auto">
+      <div className="bg-white rounded-2xl border-4 border-[#d4af37] shadow-2xl w-full max-w-3xl overflow-hidden relative my-auto">
         
         {/* Top Control Bar (Non-printable) */}
-        <div className="print:hidden bg-[#0f172a] text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-gold-500">
+        <div className="print:hidden bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between border-b border-slate-800">
           <div className="flex items-center gap-2">
-            <Award className="w-5 h-5 text-gold-400" />
-            <span className="font-extrabold text-sm text-gold-300 font-['Noto_Sans_Ethiopic']">
-              ኦፊሴላዊ የትምህርት ማጠቃለያ የምስክር ወረቀት (Official Certificate)
+            <Award className="w-5 h-5 text-[#d4af37]" />
+            <span className="font-bold text-sm text-slate-100 font-['Noto_Sans_Ethiopic']">
+              ኦፊሴላዊ የትምህርት ማጠቃለያ የምስክር ወረቀት
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrint}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-600 text-navy-950 font-bold text-xs shadow transition-all active:scale-95"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#d4af37] hover:bg-[#c49f2e] text-navy-950 font-semibold text-xs shadow-sm transition-colors duration-150 font-['Noto_Sans_Ethiopic']"
             >
               <Printer className="w-4 h-4" />
-              <span>አትም / አውርድ (Print / Save PDF)</span>
+              <span>አትም / አውርድ</span>
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white transition-colors"
+              className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white transition-colors"
+              aria-label="Close"
             >
               <X className="w-5 h-5" />
             </button>
@@ -94,11 +95,11 @@ export const StudentCertificateModal: React.FC<StudentCertificateModalProps> = (
                   እንጦጦ መንበረ ንግሥት ቁስቋም ማርያም ቤተ ክርስቲያን
                 </h3>
                 <p className="text-xs sm:text-sm font-bold text-slate-700 font-['Noto_Sans_Ethiopic']">
-                  የሰንበት ትምህርት ቤት የቀጣይ ትምህርት ክትትል ክፍል
+                  የሰንበት ትምህርት ቤት የተከታታይ ትምህርት ክትትል ክፍል
                 </p>
 
                 <div className="py-2">
-                  <span className="inline-block px-5 py-1.5 rounded-full bg-gradient-to-r from-[#996515] via-[#d4af37] to-[#996515] text-navy-950 font-extrabold text-xs sm:text-sm shadow tracking-wider uppercase">
+                  <span className="inline-block px-5 py-1.5 rounded-full bg-[#d4af37] text-navy-950 font-extrabold text-xs sm:text-sm shadow tracking-wider uppercase">
                     የትምህርት ማጠቃለያና የማለፊያ የምስክር ወረቀት
                   </span>
                   <div className="text-[10px] sm:text-xs text-slate-500 font-serif italic mt-1">
@@ -167,7 +168,7 @@ export const StudentCertificateModal: React.FC<StudentCertificateModalProps> = (
 
               {/* Bottom Official Seal Badge */}
               <div className="text-center pt-3 text-[10px] text-slate-400 font-mono">
-                ማኅተም (Official Stamp) • እንጦጦ መንበረ ንግሥት ቁስቋም ማርያም ቤ/ክ የቀጣይ ትምህርት ክፍል
+                ማኅተም (Official Stamp) • እንጦጦ መንበረ ንግሥት ቁስቋም ማርያም ቤ/ክ የተከታታይ ትምህርት ክፍል
               </div>
 
             </div>

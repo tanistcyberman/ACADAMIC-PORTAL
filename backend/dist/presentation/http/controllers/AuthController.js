@@ -28,16 +28,23 @@ let AuthController = class AuthController {
             throw new common_1.UnauthorizedException(err.message || 'Login failed');
         }
     }
-    async register(dto) {
-        try {
-            return await this.authUseCase.register(dto);
-        }
-        catch (err) {
-            throw new common_1.BadRequestException(err.message || 'Registration failed');
-        }
+    async register(_dto) {
+        throw new common_1.ForbiddenException('ምዝገባ ተዘግቷል። ወደ ስርዓቱ ለመግባት አስቀድሞ በአስተዳዳሪው መመዝገብ ያስፈልጋል። (Registration is closed. Only registered students and staff can log in.)');
     }
     async getMe(req) {
         return await this.authUseCase.getProfile(req.user.sub);
+    }
+    async changePassword(req, dto) {
+        const userId = req.user?.sub || req.user?.id;
+        if (!userId) {
+            throw new common_1.UnauthorizedException('ተጠቃሚው አልተረጋገጠም (User not authenticated)');
+        }
+        try {
+            return await this.authUseCase.changePassword(userId, dto?.currentPassword, dto?.newPassword);
+        }
+        catch (err) {
+            throw new common_1.BadRequestException(err.message || 'የይለፍ ቃል መቀየር አልተቻለም');
+        }
     }
 };
 exports.AuthController = AuthController;
@@ -63,6 +70,15 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], AuthController.prototype, "getMe", null);
+__decorate([
+    (0, common_1.Post)('change-password'),
+    (0, common_1.UseGuards)(JwtAuthGuard_1.JwtAuthGuard),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], AuthController.prototype, "changePassword", null);
 exports.AuthController = AuthController = __decorate([
     (0, common_1.Controller)('api/auth'),
     __metadata("design:paramtypes", [AuthUseCase_1.AuthUseCase])

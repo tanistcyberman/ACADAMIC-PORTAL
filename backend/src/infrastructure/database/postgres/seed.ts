@@ -1,88 +1,34 @@
 import * as bcrypt from 'bcryptjs';
 import { DatabaseService } from './DatabaseService';
+import { normalizeEthiopianPhone } from '../../../domain/utils/phone';
 
 export async function runSeed(db: DatabaseService) {
-  console.log('Seeding initial data for Continuous Education Monitoring Dept Academic Portal...');
+  if (!db.getIsConnected()) {
+    throw new Error('Database not connected; skipping initialization seed.');
+  }
+  console.log('Verifying essential bootstrap data for Continuous Education Monitoring Dept Academic Portal...');
 
-  // 1. Seed essential users for initial access (production-safe defaults via env vars)
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'admin@1234';
-  const teacherPassword = process.env.SEED_TEACHER_PASSWORD || 'teacher@1234';
+  // 1. Ensure at least one Admin account exists (never overwrite existing users or seed fake teachers)
+  const adminCountRes = await db.query("SELECT COUNT(*) AS cnt FROM users WHERE role = 'ADMIN'");
+  const adminCount = parseInt(adminCountRes.rows[0]?.cnt || '0', 10);
 
-  const passwordHash = await bcrypt.hash(adminPassword, 10);
-  const teacherHash = await bcrypt.hash(teacherPassword, 10);
+  if (adminCount === 0) {
+    const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'admin@1234';
+    const passwordHash = await bcrypt.hash(adminPassword, 10);
 
-  const users = [
-    {
-      id: 'usr_admin_1',
-      username: process.env.SEED_ADMIN_USERNAME || 'admin',
-      email: process.env.SEED_ADMIN_EMAIL || 'admin@academicportal.edu.et',
-      phoneNumber: process.env.SEED_ADMIN_PHONE || '0940095843',
-      passwordHash,
-      role: 'ADMIN',
-      fullName: process.env.SEED_ADMIN_FULL_NAME || 'System Administrator',
-      fullNameAmharic: process.env.SEED_ADMIN_FULL_NAME_AM || 'ሲስተም አስተዳዳሪ',
-      studentId: null
-    },
-    {
-      id: 'usr_teacher_1',
-      username: process.env.SEED_TEACHER_USERNAME || 'teacher',
-      email: process.env.SEED_TEACHER_EMAIL || 'teacher@academicportal.edu.et',
-      phoneNumber: process.env.SEED_TEACHER_PHONE || '0988244543',
-      passwordHash: teacherHash,
-      role: 'TEACHER',
-      fullName: process.env.SEED_TEACHER_FULL_NAME || 'Default Teacher',
-      fullNameAmharic: process.env.SEED_TEACHER_FULL_NAME_AM || 'መምህር',
-      studentId: null
-    },
-    {
-      id: 'usr_teacher_2',
-      username: process.env.SEED_TEACHER2_USERNAME || 'teacher2',
-      email: process.env.SEED_TEACHER2_EMAIL || 'teacher2@academicportal.edu.et',
-      phoneNumber: process.env.SEED_TEACHER2_PHONE || '0988244544',
-      passwordHash: teacherHash,
-      role: 'TEACHER',
-      fullName: process.env.SEED_TEACHER2_FULL_NAME || 'Default Teacher 2',
-      fullNameAmharic: process.env.SEED_TEACHER2_FULL_NAME_AM || 'መምህር 2',
-      studentId: null
-    }
-  ];
-
-  for (const u of users) {
     await db.query(`
-      INSERT INTO users (id, username, email, phone_number, password_hash, role, full_name, full_name_amharic, student_id)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-      ON CONFLICT (id) DO UPDATE SET
-        phone_number = EXCLUDED.phone_number,
-        password_hash = EXCLUDED.password_hash,
-        role = EXCLUDED.role,
-        full_name = EXCLUDED.full_name,
-        full_name_amharic = EXCLUDED.full_name_amharic;
-    `, [u.id, u.username, u.email, u.phoneNumber, u.passwordHash, u.role, u.fullName, u.fullNameAmharic, u.studentId]);
-    
-    // In-memory fallback
-    const memUsers = db.getMemoryStore().users;
-    const existingIdx = memUsers.findIndex(x => x.id === u.id);
-    const userRecord = {
-      id: u.id,
-      username: u.username,
-      email: u.email,
-      phone_number: u.phoneNumber,
-      phoneNumber: u.phoneNumber,
-      password_hash: u.passwordHash,
-      passwordHash: u.passwordHash,
-      role: u.role,
-      full_name: u.fullName,
-      fullName: u.fullName,
-      full_name_amharic: u.fullNameAmharic,
-      fullNameAmharic: u.fullNameAmharic,
-      student_id: u.studentId,
-      created_at: new Date()
-    };
-    if (existingIdx >= 0) {
-      memUsers[existingIdx] = userRecord;
-    } else {
-      memUsers.push(userRecord);
-    }
+      INSERT INTO users (id, username, phone_number, password_hash, role, full_name, full_name_amharic, student_id)
+      VALUES ($1, $2, $3, $4, 'ADMIN', $5, $6, NULL)
+      ON CONFLICT (id) DO NOTHING;
+    `, [
+      'usr_admin_1',
+      process.env.SEED_ADMIN_USERNAME || 'admin',
+      process.env.SEED_ADMIN_PHONE || '0940095843',
+      passwordHash,
+      process.env.SEED_ADMIN_FULL_NAME || 'System Administrator',
+      process.env.SEED_ADMIN_FULL_NAME_AM || 'ሲስተም አስተዳዳሪ'
+    ]);
+    console.log('Initial admin user created.');
   }
 
   // 2. Official Curriculum for ምዕራፈ ህይወት ሰንበት ት/ት ቤት (Grades 4-10) -> Exactly 28 courses
@@ -101,7 +47,7 @@ export async function runSeed(db: DatabaseService) {
       startDate: new Date('2026-10-11'),
       midExamDate: new Date('2026-11-21'),
       finalExamDate: new Date('2026-12-26'),
-      teacherId: 'usr_teacher_1' // Memhir Yohannes Haile assigned
+      teacherId: null
     },
     {
       id: 'crs_g4_th',
@@ -349,7 +295,7 @@ export async function runSeed(db: DatabaseService) {
       startDate: new Date('2026-10-11'),
       midExamDate: new Date('2026-11-22'),
       finalExamDate: new Date('2026-12-27'),
-      teacherId: 'usr_teacher_2' // Sister Hanna Petros assigned
+      teacherId: null
     },
     {
       id: 'crs_g8_gz',
@@ -522,28 +468,11 @@ export async function runSeed(db: DatabaseService) {
     }
   ];
 
-  // Clean memory stores to hold strictly the 28 courses and their schedules
-  const memCourses = db.getMemoryStore().courses;
-  const memSchedules = db.getMemoryStore().schedules;
-  memCourses.length = 0;
-  memSchedules.length = 0;
-
   for (const c of officialCurriculum) {
     await db.query(`
       INSERT INTO courses (id, code, name, name_amharic, grade_level, description, description_amharic, teacher_id, duration, start_date_ethiopic, mid_exam_date_ethiopic, final_exam_date_ethiopic)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-      ON CONFLICT (id) DO UPDATE SET
-        code = EXCLUDED.code,
-        name = EXCLUDED.name,
-        name_amharic = EXCLUDED.name_amharic,
-        grade_level = EXCLUDED.grade_level,
-        description = EXCLUDED.description,
-        description_amharic = EXCLUDED.description_amharic,
-        teacher_id = EXCLUDED.teacher_id,
-        duration = EXCLUDED.duration,
-        start_date_ethiopic = EXCLUDED.start_date_ethiopic,
-        mid_exam_date_ethiopic = EXCLUDED.mid_exam_date_ethiopic,
-        final_exam_date_ethiopic = EXCLUDED.final_exam_date_ethiopic;
+      ON CONFLICT (id) DO NOTHING;
     `, [
       c.id,
       c.code,
@@ -559,43 +488,12 @@ export async function runSeed(db: DatabaseService) {
       c.finalExamDateEthiopic
     ]);
 
-    memCourses.push({
-      id: c.id,
-      code: c.code,
-      name: c.nameEnglish,
-      name_amharic: c.nameAmharic,
-      nameAmharic: c.nameAmharic,
-      grade_level: c.gradeLevel,
-      gradeLevel: c.gradeLevel,
-      description: `Official continuous curriculum course: ${c.nameEnglish}`,
-      description_amharic: `የምዕራፈ ህይወት ሰንበት ት/ት ቤት የ${c.gradeLevel}ኛ ክፍል ${c.nameAmharic} ትምህርት`,
-      descriptionAmharic: `የምዕራፈ ህይወት ሰንበት ት/ት ቤት የ${c.gradeLevel}ኛ ክፍል ${c.nameAmharic} ትምህርት`,
-      teacher_id: c.teacherId,
-      assigned_teacher_id: c.teacherId,
-      assignedTeacherId: c.teacherId,
-      duration: c.duration,
-      start_date_ethiopic: c.startDateEthiopic,
-      startDateEthiopic: c.startDateEthiopic,
-      mid_exam_date_ethiopic: c.midExamDateEthiopic,
-      midExamDateEthiopic: c.midExamDateEthiopic,
-      final_exam_date_ethiopic: c.finalExamDateEthiopic,
-      finalExamDateEthiopic: c.finalExamDateEthiopic,
-      created_at: new Date()
-    });
-
-    // 4. Seed Schedule for each course
+    // Ensure default Schedule exists for each course without overwriting admin edits
     const schId = `sch_${c.id}`;
     await db.query(`
       INSERT INTO schedules (id, course_id, grade_level, academic_year, semester, start_date, mid_exam_date, final_exam_date, duration, start_date_ethiopic, mid_exam_date_ethiopic, final_exam_date_ethiopic)
       VALUES ($1, $2, $3, '2026 E.C.', 'Term 1', $4, $5, $6, $7, $8, $9, $10)
-      ON CONFLICT (id) DO UPDATE SET
-        start_date = EXCLUDED.start_date,
-        mid_exam_date = EXCLUDED.mid_exam_date,
-        final_exam_date = EXCLUDED.final_exam_date,
-        duration = EXCLUDED.duration,
-        start_date_ethiopic = EXCLUDED.start_date_ethiopic,
-        mid_exam_date_ethiopic = EXCLUDED.mid_exam_date_ethiopic,
-        final_exam_date_ethiopic = EXCLUDED.final_exam_date_ethiopic;
+      ON CONFLICT (id) DO NOTHING;
     `, [
       schId,
       c.id,
@@ -608,130 +506,48 @@ export async function runSeed(db: DatabaseService) {
       c.midExamDateEthiopic,
       c.finalExamDateEthiopic
     ]);
-
-    memSchedules.push({
-      id: schId,
-      course_id: c.id,
-      grade_level: c.gradeLevel,
-      academic_year: '2026 E.C.',
-      semester: 'Term 1',
-      start_date: c.startDate,
-      mid_exam_date: c.midExamDate,
-      final_exam_date: c.finalExamDate,
-      course_name: c.nameEnglish,
-      course_name_amharic: c.nameAmharic,
-      duration: c.duration,
-      start_date_ethiopic: c.startDateEthiopic,
-      startDateEthiopic: c.startDateEthiopic,
-      mid_exam_date_ethiopic: c.midExamDateEthiopic,
-      midExamDateEthiopic: c.midExamDateEthiopic,
-      final_exam_date_ethiopic: c.finalExamDateEthiopic,
-      finalExamDateEthiopic: c.finalExamDateEthiopic,
-      created_at: new Date()
-    });
   }
 
-  // 3. Seed Students across Grades 4-10 (Section: 1) with Ethiopian Phone Numbers
-  const sampleStudents = [
-    { id: 'stu_g4_01', code: 'STU-04-001', name: 'Yohannes Tesfaye', am: 'ዮሐንስ ተስፋዬ', grade: 4, gender: 'M', section: '1', phone: '0944556677' },
-    { id: 'stu_g4_02', code: 'STU-04-002', name: 'Maryamawit Bekele', am: 'ማርያማዊት በቀለ', grade: 4, gender: 'F', section: '1', phone: '0911000002' },
-    { id: 'stu_g5_01', code: 'STU-05-001', name: 'Bereket Dawit', am: 'በረከት ዳዊት', grade: 5, gender: 'M', section: '1', phone: '0911000003' },
-    { id: 'stu_g5_02', code: 'STU-05-002', name: 'Selamawit Alemu', am: 'ሰላማዊት አለሙ', grade: 5, gender: 'F', section: '1', phone: '0911000004' },
-    { id: 'stu_g6_01', code: 'STU-06-001', name: 'Natnael Gebre', am: 'ናትናኤል ገብሬ', grade: 6, gender: 'M', section: '1', phone: '0911000005' },
-    { id: 'stu_g7_01', code: 'STU-07-001', name: 'Hanna Daniel', am: 'ሐና ዳንኤል', grade: 7, gender: 'F', section: '1', phone: '0911000006' },
-    { id: 'stu_g8_01', code: 'STU-08-001', name: 'Abenezer Girma', am: 'አቤኔዘር ግርማ', grade: 8, gender: 'M', section: '1', phone: '0911000007' },
-    { id: 'stu_g9_01', code: 'STU-09-001', name: 'Tsion Kassahun', am: 'ፅዮን ካሣሁን', grade: 9, gender: 'F', section: '1', phone: '0911000008' },
-    { id: 'stu_g10_01', code: 'STU-10-001', name: 'Kidus Tadesse', am: 'ቅዱስ ታደሰ', grade: 10, gender: 'M', section: '1', phone: '0911000009' },
-    { id: 'stu_g10_02', code: 'STU-10-002', name: 'Ruth Mulugeta', am: 'ሩት ሙሉጌታ', grade: 10, gender: 'F', section: '1', phone: '0911000010' }
-  ];
+  // 3. Ensure user login accounts exist for all registered students with a phone number
+  try {
+    const studentsRes = await db.query(`
+      SELECT s.id, s.full_name, s.full_name_amharic, s.phone_number
+      FROM students s
+      WHERE s.phone_number IS NOT NULL AND s.phone_number != ''
+      ORDER BY s.created_at ASC
+    `);
 
-  for (const s of sampleStudents) {
-    await db.query(`
-      INSERT INTO students (id, student_code, full_name, full_name_amharic, grade_level, gender, phone_number, section, status)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'ACTIVE')
-      ON CONFLICT (id) DO UPDATE SET
-        full_name = EXCLUDED.full_name,
-        full_name_amharic = EXCLUDED.full_name_amharic,
-        grade_level = EXCLUDED.grade_level,
-        gender = EXCLUDED.gender,
-        phone_number = EXCLUDED.phone_number,
-        section = EXCLUDED.section;
-    `, [s.id, s.code, s.name, s.am, s.grade, s.gender, s.phone, s.section]);
+    const processedPhones = new Set<string>();
+    for (const student of studentsRes.rows) {
+      const phone = normalizeEthiopianPhone(student.phone_number);
+      if (!phone || processedPhones.has(phone)) continue;
+      processedPhones.add(phone);
 
-    const memStudents = db.getMemoryStore().students;
-    const existingIdx = memStudents.findIndex(x => x.id === s.id);
-    const studentRecord = {
-      id: s.id,
-      student_code: s.code,
-      full_name: s.name,
-      full_name_amharic: s.am,
-      grade_level: s.grade,
-      gender: s.gender,
-      phone_number: s.phone,
-      phoneNumber: s.phone,
-      section: s.section,
-      status: 'ACTIVE',
-      created_at: new Date()
-    };
-    if (existingIdx >= 0) {
-      memStudents[existingIdx] = studentRecord;
-    } else {
-      memStudents.push(studentRecord);
+      const existingUserRes = await db.query(
+        'SELECT id FROM users WHERE username = $1 OR phone_number = $1',
+        [phone]
+      );
+      if (existingUserRes.rows.length === 0) {
+        const passwordHash = await bcrypt.hash(phone, 10);
+        const userId = `usr_stu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+        await db.query(`
+          INSERT INTO users (id, username, phone_number, password_hash, role, full_name, full_name_amharic, student_id)
+          VALUES ($1, $2, $3, $4, 'STUDENT', $5, $6, $7)
+          ON CONFLICT (username) DO NOTHING;
+        `, [
+          userId,
+          phone,
+          phone,
+          passwordHash,
+          student.full_name,
+          student.full_name_amharic || student.full_name,
+          student.id
+        ]);
+      }
     }
+  } catch (err: any) {
+    console.warn(`[seed] Note on syncing student user accounts: ${err.message}`);
   }
 
-  // 5. Seed Initial Grades for Student 1 (Grade 4)
-  const g4Courses = officialCurriculum.filter(c => c.gradeLevel === 4);
-  const sampleMarks = [
-    { mid: 36, final: 52 }, // 88%
-    { mid: 34, final: 55 }, // 89%
-    { mid: 38, final: 58 }, // 96%
-    { mid: 32, final: 50 }  // 82%
-  ];
-
-  for (let i = 0; i < g4Courses.length; i++) {
-    const c = g4Courses[i];
-    const mark = sampleMarks[i];
-    const total = mark.mid + mark.final;
-    const grdId = `grd_stu_g4_01_${c.id}`;
-
-    await db.query(`
-      INSERT INTO grade_records (id, student_id, course_id, academic_year, mid_mark, final_mark, total_score, pass_status)
-      VALUES ($1, 'stu_g4_01', $2, '2026 E.C.', $3, $4, $5, 'PASSED')
-      ON CONFLICT (id) DO UPDATE SET
-        mid_mark = EXCLUDED.mid_mark,
-        final_mark = EXCLUDED.final_mark,
-        total_score = EXCLUDED.total_score,
-        pass_status = EXCLUDED.pass_status;
-    `, [grdId, c.id, mark.mid, mark.final, total]);
-
-    const memGrades = db.getMemoryStore().grade_records;
-    const existingIdx = memGrades.findIndex(x => x.id === grdId);
-    const gradeRecord = {
-      id: grdId,
-      student_id: 'stu_g4_01',
-      studentId: 'stu_g4_01',
-      course_id: c.id,
-      courseId: c.id,
-      grade_level: 4,
-      gradeLevel: 4,
-      academic_year: '2026 E.C.',
-      academicYear: '2026 E.C.',
-      mid_mark: mark.mid,
-      midMark: mark.mid,
-      final_mark: mark.final,
-      finalMark: mark.final,
-      total_score: total,
-      totalScore: total,
-      pass_status: 'PASSED',
-      passStatus: 'PASSED'
-    };
-    if (existingIdx >= 0) {
-      memGrades[existingIdx] = gradeRecord;
-    } else {
-      memGrades.push(gradeRecord);
-    }
-  }
-
-  console.log('Seed completed successfully with strictly bounded teacher assignments and phone numbers.');
+  console.log('Bootstrap verification completed (admin, official curriculum, and student login accounts verified).');
 }

@@ -28,6 +28,10 @@ export const authApi = {
     const res = await api.get('/api/auth/me');
     return res.data;
   },
+  changePassword: async (currentPassword: string, newPassword: string) => {
+    const res = await api.post('/api/auth/change-password', { currentPassword, newPassword });
+    return res.data;
+  },
 };
 
 export const adminApi = {
@@ -47,7 +51,7 @@ export const adminApi = {
     const res = await api.get('/api/admin/teachers');
     return res.data;
   },
-  createTeacher: async (data: { username: string; fullName: string; fullNameAmharic: string; phoneNumber: string; email?: string; password: string; courseIds?: string[] }) => {
+  createTeacher: async (data: { username: string; fullName: string; fullNameAmharic: string; phoneNumber: string; password: string; courseIds?: string[] }) => {
     const res = await api.post('/api/admin/teachers', data);
     return res.data;
   },
@@ -67,7 +71,26 @@ export const adminApi = {
     const res = await api.get('/api/admin/students', { params: { grade } });
     return res.data;
   },
+  createStudent: async (data: {
+    fullName: string;
+    fullNameAmharic?: string;
+    gradeLevel: number;
+    gender: 'M' | 'F';
+    phoneNumber?: string;
+    section?: string;
+  }) => {
+    const res = await api.post('/api/admin/students', data);
+    return res.data;
+  },
   previewCsv: async (formData: FormData) => {
+    const res = await api.post('/api/admin/students/preview-csv', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data;
+  },
+  previewStudentCsv: async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
     const res = await api.post('/api/admin/students/preview-csv', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
@@ -77,7 +100,15 @@ export const adminApi = {
     const res = await api.post('/api/admin/students/import', { rows });
     return res.data;
   },
+  commitStudentImport: async (rows: any[]) => {
+    const res = await api.post('/api/admin/students/import', { rows });
+    return res.data;
+  },
   getConsolidatedGrades: async (grade?: number, year?: string) => {
+    const res = await api.get('/api/admin/grades/consolidated', { params: { grade, year } });
+    return res.data;
+  },
+  getGradesSummary: async (grade?: number, year?: string) => {
     const res = await api.get('/api/admin/grades/consolidated', { params: { grade, year } });
     return res.data;
   },
@@ -100,6 +131,10 @@ export const adminApi = {
     return res.data;
   },
   executePromotion: async (grade?: number) => {
+    const res = await api.post('/api/admin/promotion/execute', { grade });
+    return res.data;
+  },
+  triggerPromotion: async (grade?: number) => {
     const res = await api.post('/api/admin/promotion/execute', { grade });
     return res.data;
   },

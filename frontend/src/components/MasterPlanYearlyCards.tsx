@@ -345,40 +345,40 @@ export const MasterPlanYearlyCards: React.FC<MasterPlanYearlyCardsProps> = ({
   return (
     <div className="space-y-6">
       {/* Official Curriculum Banner & Notes */}
-      <div className="rounded-3xl bg-gradient-to-br from-[#0f172a] via-[#1a2542] to-[#0f172a] border-2 border-gold-500/60 p-5 sm:p-7 text-white shadow-xl space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-700/80 pb-4">
+      <div className="rounded-2xl bg-white dark:bg-[#111a2e] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 text-slate-900 dark:text-white shadow-sm transition-colors space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-gold-500 to-amber-600 flex items-center justify-center text-navy-950 font-black shadow-md shrink-0">
-              <Calendar className="w-5 h-5 text-navy-950" />
+            <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[#d4af37] font-bold shrink-0">
+              <Calendar className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base sm:text-xl font-black font-['Noto_Sans_Ethiopic'] tracking-tight text-white">
-                ምዕራፈ ሕይወት/ሰ/ት/ቤት - የተከታታይ_ትምህርት_ክትትል_ክፍል
+              <h2 className="text-base sm:text-lg font-bold font-['Noto_Sans_Ethiopic'] tracking-tight text-slate-900 dark:text-white">
+                ምዕራፈ ሕይወት ሰ/ት/ቤት • የተከታታይ ትምህርት ክትትል ክፍል
               </h2>
-              <p className="text-xs text-gold-300 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium font-['Noto_Sans_Ethiopic']">
                 {isLocked 
-                  ? `የ${lockedGrade}ኛ ክፍል ዓመታዊ የሞጁላር ትምህርቶችና የፈተና መርሃ-ግብር (Grade ${lockedGrade} Master Schedule)`
-                  : 'ከ4ኛ እስከ 10ኛ ክፍል ዓመታዊ የሞጁላር ትምህርቶችና የፈተና መርሃ-ግብር (Official Master Schedule)'}
+                  ? `የ${lockedGrade}ኛ ክፍል ዓመታዊ የሞጁላር ትምህርቶችና የፈተና መርሃ-ግብር`
+                  : 'ከ4ኛ እስከ 10ኛ ክፍል ዓመታዊ የሞጁላር ትምህርቶችና የፈተና መርሃ-ግብር'}
               </p>
             </div>
           </div>
-          <span className="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-gold-500/20 text-gold-300 border border-gold-500/40">
+          <span className="self-start sm:self-auto px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-['Noto_Sans_Ethiopic']">
             {isLocked ? `4 ዓበይት ኮርሶች (${lockedGrade}ኛ ክፍል)` : '28 ዓበይት ኮርሶች'}
           </span>
         </div>
 
         {/* Official Curriculum Notes */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          <div className="p-3.5 rounded-2xl bg-slate-900/80 border border-gold-500/30 flex items-start gap-2.5">
-            <Info className="w-4 h-4 text-gold-400 shrink-0 mt-0.5" />
-            <p className="text-slate-200 leading-relaxed font-['Noto_Sans_Ethiopic']">
-              <span className="font-bold text-gold-400">ለ 3 ወር ኮርሶች፦</span> 2 ወር ከ15 ቀን ለመደበኛ ማስተማሪያ ሲውል፣ ቀሪው 15 ቀን ለመንፈቀ ዓመት (Mid) እና ለማጠቃለያ (Final) ፈተናዎች የተመደበ ነው፡፡
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex items-start gap-2.5">
+            <Info className="w-4 h-4 text-[#d4af37] shrink-0 mt-0.5" />
+            <p className="text-slate-700 dark:text-slate-300 leading-relaxed font-['Noto_Sans_Ethiopic']">
+              <span className="font-bold text-slate-900 dark:text-white">ለ 3 ወር ኮርሶች፦</span> 2 ወር ከ15 ቀን ለመደበኛ ማስተማሪያ ሲውል፣ ቀሪው 15 ቀን ለመንፈቀ ዓመት (Mid) እና ለማጠቃለያ (Final) ፈተናዎች የተመደበ ነው፡፡
             </p>
           </div>
-          <div className="p-3.5 rounded-2xl bg-slate-900/80 border border-gold-500/30 flex items-start gap-2.5">
-            <Info className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-            <p className="text-slate-200 leading-relaxed font-['Noto_Sans_Ethiopic']">
-              <span className="font-bold text-amber-400">ለ 2 ወር ከ 15 ቀን ኮርስ (ግእዝ)፦</span> 2 ወር ለመደበኛ ማስተማሪያ ሲውል፣ ቀሪው 15 ቀን ለፈተናዎች ብቻ የተመደበ ነው፡፡
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex items-start gap-2.5">
+            <Info className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+            <p className="text-slate-700 dark:text-slate-300 leading-relaxed font-['Noto_Sans_Ethiopic']">
+              <span className="font-bold text-slate-900 dark:text-white">ለ 2 ወር ከ 15 ቀን ኮርስ (ግእዝ)፦</span> 2 ወር ለመደበኛ ማስተማሪያ ሲውል፣ ቀሪው 15 ቀን ለፈተናዎች ብቻ የተመደበ ነው፡፡
             </p>
           </div>
         </div>
@@ -388,30 +388,30 @@ export const MasterPlanYearlyCards: React.FC<MasterPlanYearlyCardsProps> = ({
       {!isLocked && !hideGradeSelector && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#111a2e] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
           <div className="flex items-center gap-2">
-            <Layers className="w-5 h-5 text-gold-500" />
-            <span className="text-sm font-bold text-navy-900 dark:text-white font-['Noto_Sans_Ethiopic']">
-              ክፍል ይምረጡ (Select Grade):
+            <Layers className="w-5 h-5 text-[#d4af37]" />
+            <span className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white font-['Noto_Sans_Ethiopic']">
+              ክፍል ይምረጡ:
             </span>
           </div>
 
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
             <button
               onClick={() => setFilterGrade('ALL')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 ${
                 filterGrade === 'ALL'
-                  ? 'bg-navy-900 dark:bg-gold-500 text-gold-400 dark:text-navy-950 shadow-sm'
+                  ? 'bg-navy-900 dark:bg-[#d4af37] text-white dark:text-navy-950 shadow-sm'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
-              ሁሉም ክፍሎች (All)
+              ሁሉም ክፍሎች
             </button>
             {[4, 5, 6, 7, 8, 9, 10].map(g => (
               <button
                 key={g}
                 onClick={() => setFilterGrade(g)}
-                className={`w-9 h-9 rounded-xl text-xs font-bold transition-all shrink-0 ${
+                className={`w-9 h-9 rounded-lg text-xs font-semibold transition-colors shrink-0 ${
                   filterGrade === g
-                    ? 'bg-navy-900 dark:bg-gold-500 text-gold-400 dark:text-navy-950 shadow-sm scale-105'
+                    ? 'bg-navy-900 dark:bg-[#d4af37] text-white dark:text-navy-950 shadow-sm'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
@@ -427,20 +427,20 @@ export const MasterPlanYearlyCards: React.FC<MasterPlanYearlyCardsProps> = ({
         {filteredPlans.map(plan => (
           <div
             key={plan.gradeLevel}
-            className="bg-white dark:bg-[#111a2e] rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between relative overflow-hidden"
+            className="bg-white dark:bg-[#111a2e] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm transition-colors flex flex-col justify-between relative overflow-hidden"
           >
             {/* Top decorative gold line */}
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-navy-900 via-gold-500 to-amber-500" />
+            <div className="absolute top-0 left-0 right-0 h-1 bg-[#d4af37]" />
 
             <div>
               {/* Card Header */}
-              <div className="flex items-center justify-between mb-5 pt-1 border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div className="flex items-center justify-between mb-4 pt-1 border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div className="flex items-center gap-3">
-                  <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-navy-900 to-navy-950 border border-gold-500/80 flex items-center justify-center text-gold-400 font-black text-base shadow">
+                  <span className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[#d4af37] font-bold text-sm shrink-0">
                     {plan.gradeLevel}
                   </span>
                   <div>
-                    <h3 className="font-black text-base sm:text-lg text-navy-900 dark:text-white font-['Noto_Sans_Ethiopic']">
+                    <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white font-['Noto_Sans_Ethiopic']">
                       {plan.gradeLevel}ኛ ክፍል መርሃ-ግብር
                     </h3>
                     <span className="text-xs text-slate-400 font-medium">
@@ -449,57 +449,57 @@ export const MasterPlanYearlyCards: React.FC<MasterPlanYearlyCardsProps> = ({
                   </div>
                 </div>
 
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
                   {plan.statusAmharic}
                 </span>
               </div>
 
               {/* 4 Modular Courses Breakdown */}
-              <div className="space-y-3.5">
+              <div className="space-y-3">
                 {plan.courses.map((course, idx) => (
                   <div
                     key={course.code}
-                    className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 hover:border-gold-500/40 transition-colors space-y-2.5"
+                    className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 hover:border-[#d4af37]/40 transition-colors space-y-2"
                   >
                     {/* Course Title and Duration Badge */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="w-6 h-6 rounded-lg bg-navy-900 dark:bg-gold-500 text-gold-400 dark:text-navy-950 font-bold text-[11px] flex items-center justify-center shrink-0">
+                        <span className="w-5 h-5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-[10px] flex items-center justify-center shrink-0">
                           {idx + 1}
                         </span>
-                        <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-gold-500/10 text-gold-600 dark:text-gold-400 border border-gold-500/30 shrink-0">
+                        <span className="font-mono font-bold text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0">
                           {course.code}
                         </span>
-                        <h4 className="font-bold text-xs sm:text-sm text-navy-900 dark:text-white truncate font-['Noto_Sans_Ethiopic']">
+                        <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate font-['Noto_Sans_Ethiopic']">
                           {course.nameAmharic}
                         </h4>
                       </div>
 
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-navy-50 dark:bg-slate-800 text-navy-900 dark:text-gold-300 border border-slate-200 dark:border-slate-700 self-start sm:self-auto shrink-0">
-                        <Clock className="w-3 h-3 text-gold-500" />
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 self-start sm:self-auto shrink-0">
+                        <Clock className="w-3 h-3 text-[#d4af37]" />
                         {course.duration}
                       </span>
                     </div>
 
                     {/* Modular Milestones (Start, Mid, Final) */}
                     <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-800/80 text-[11px]">
-                      <div className="p-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700">
+                      <div className="p-2 rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
                         <span className="block text-slate-400 font-medium text-[10px]">መጀመሪያ</span>
-                        <span className="font-bold text-navy-900 dark:text-slate-100">{course.startDate}</span>
+                        <span className="font-bold text-slate-900 dark:text-slate-100">{course.startDate}</span>
                       </div>
 
-                      <div className="p-2 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/40">
+                      <div className="p-2 rounded-lg bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/40">
                         <span className="block text-amber-700 dark:text-amber-400 font-semibold text-[10px] flex items-center gap-1">
                           <CheckCircle2 className="w-3 h-3" /> Mid (40%)
                         </span>
-                        <span className="font-bold text-amber-900 dark:text-amber-300">{course.midExamDate}</span>
+                        <span className="font-bold text-amber-800 dark:text-amber-300 font-mono">{course.midExamDate}</span>
                       </div>
 
-                      <div className="p-2 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40">
+                      <div className="p-2 rounded-lg bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40">
                         <span className="block text-emerald-700 dark:text-emerald-400 font-semibold text-[10px] flex items-center gap-1">
                           <CheckCircle2 className="w-3 h-3" /> Final (60%)
                         </span>
-                        <span className="font-bold text-emerald-900 dark:text-emerald-300">{course.finalExamDate}</span>
+                        <span className="font-bold text-emerald-800 dark:text-emerald-300 font-mono">{course.finalExamDate}</span>
                       </div>
                     </div>
                   </div>
@@ -508,9 +508,9 @@ export const MasterPlanYearlyCards: React.FC<MasterPlanYearlyCardsProps> = ({
             </div>
 
             {/* Bottom info note */}
-            <div className="mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 dark:text-slate-500 flex items-center justify-between">
-              <span>ምዕራፈ ሕይወት/ሰ/ት/ቤት</span>
-              <span className="font-semibold text-gold-600 dark:text-gold-400 font-['Noto_Sans_Ethiopic']">
+            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 dark:text-slate-500 flex items-center justify-between">
+              <span>ምዕራፈ ሕይወት ሰ/ት/ቤት</span>
+              <span className="font-semibold text-[#d4af37] font-['Noto_Sans_Ethiopic']">
                 1 ክፍል ብቻ (ከ4ኛ - 10ኛ ክፍል)
               </span>
             </div>

@@ -15,6 +15,7 @@ export const RegisterView: React.FC = () => {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [role, setRole] = useState<'STUDENT' | 'TEACHER'>('STUDENT');
   const [gradeLevel, setGradeLevel] = useState<number>(4);
+  const [gender, setGender] = useState<'M' | 'F'>('M');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -58,7 +59,8 @@ export const RegisterView: React.FC = () => {
         phoneNumber: phoneNumber.trim(),
         password: password.trim(),
         role,
-        studentId: role === 'STUDENT' ? `stu_g${gradeLevel}_${Date.now().toString().slice(-4)}` : undefined
+        gradeLevel: role === 'STUDENT' ? gradeLevel : undefined,
+        gender: role === 'STUDENT' ? gender : undefined,
       });
 
       setSuccess(i18n.language === 'am' ? 'አካውንትዎ በተሳካ ሁኔታ ተፈጥሯል!' : 'Account created successfully!');
@@ -81,7 +83,7 @@ export const RegisterView: React.FC = () => {
       <div className="max-w-md w-full bg-white dark:bg-[#111a2e] rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl p-6 sm:p-8 relative overflow-hidden transition-colors duration-200">
         
         {/* Top Gold Border */}
-        <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-navy-900 via-gold-500 to-navy-900" />
+        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gold-500" />
 
         {/* Header with Official Logo & Church Branding */}
         <div className="text-center mb-6">
@@ -211,21 +213,36 @@ export const RegisterView: React.FC = () => {
             </div>
           </div>
 
-          {/* Grade level selector if Student */}
+          {/* Grade level & gender selector if Student */}
           {role === 'STUDENT' && (
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                ክፍል ይምረጡ (Select Grade: 4–10)
-              </label>
-              <select
-                value={gradeLevel}
-                onChange={(e) => setGradeLevel(Number(e.target.value))}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-gold-500/50 text-sm font-semibold transition-colors"
-              >
-                {[4, 5, 6, 7, 8, 9, 10].map(g => (
-                  <option key={g} value={g}>{g}ኛ ክፍል (Grade {g})</option>
-                ))}
-              </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  ክፍል ይምረጡ (Select Grade: 4–10)
+                </label>
+                <select
+                  value={gradeLevel}
+                  onChange={(e) => setGradeLevel(Number(e.target.value))}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-gold-500/50 text-sm font-semibold transition-colors"
+                >
+                  {[4, 5, 6, 7, 8, 9, 10].map(g => (
+                    <option key={g} value={g}>{g}ኛ ክፍል (Grade {g})</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  ጾታ (Gender)
+                </label>
+                <select
+                  value={gender}
+                  onChange={(e) => setGender(e.target.value === 'F' ? 'F' : 'M')}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-gold-500/50 text-sm font-semibold transition-colors"
+                >
+                  <option value="M">ወንድ (Male)</option>
+                  <option value="F">ሴት (Female)</option>
+                </select>
+              </div>
             </div>
           )}
 

@@ -1,26 +1,30 @@
 import React, { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { adminApi } from '../../services/api';
+import { StudentDirectoryPanel } from '../../components/StudentDirectoryPanel';
 import { 
   UploadCloud, 
   FileSpreadsheet, 
   CheckCircle, 
   AlertCircle, 
   Download, 
-  Check, 
+  FileText,
   Loader2,
-  FileText
+  Check
 } from 'lucide-react';
 
 export const StudentImportView: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isAmharic = i18n.language === 'am';
   const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [dragActive, setDragActive] = useState<boolean>(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewData, setPreviewData] = useState<any | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [committing, setCommitting] = useState<boolean>(false);
-  const [previewData, setPreviewData] = useState<any | null>(null);
   const [importSuccessMessage, setImportSuccessMessage] = useState<string | null>(null);
+  const [importVersion, setImportVersion] = useState<number>(0);
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -37,65 +41,81 @@ export const StudentImportView: React.FC = () => {
     e.stopPropagation();
     setDragActive(false);
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleFileSelected(e.dataTransfer.files[0]);
+      handleFile(e.dataTransfer.files[0]);
     }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     e.preventDefault();
     if (e.target.files && e.target.files[0]) {
-      handleFileSelected(e.target.files[0]);
+      handleFile(e.target.files[0]);
     }
   };
 
-  const handleFileSelected = async (file: File) => {
+  const handleFile = async (file: File) => {
+    if (!file.name.endsWith('.csv')) {
+      alert(isAmharic ? 'እባክዎ የ CSV ፋይል ብቻ ይምረጡ' : 'Please upload a CSV file only.');
+      return;
+    }
     setSelectedFile(file);
-    setPreviewData(null);
-    setImportSuccessMessage(null);
     setLoading(true);
+    setImportSuccessMessage(null);
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const res = await adminApi.previewCsv(formData);
+      const res = await adminApi.previewStudentCsv(file);
       setPreviewData(res);
     } catch (err: any) {
-      alert(err?.response?.data?.message || 'Error processing CSV file');
+      alert(err?.response?.data?.message || 'Error parsing CSV file');
+      setSelectedFile(null);
     } finally {
       setLoading(false);
     }
   };
 
   const handleCommit = async () => {
-    if (!previewData || previewData.validRowsCount === 0) return;
+    if (!previewData || !previewData.rows) return;
     setCommitting(true);
     try {
-      const validRows = previewData.rows.filter((r: any) => r.isValid).map((r: any) => r.data);
-      const res = await adminApi.commitImport(validRows);
-      setImportSuccessMessage(`${res.importedCount} ${t('admin.import.commitSuccess')}`);
+      const validStudents = previewData.rows
+        .filter((r: any) => r.isValid)
+        .map((r: any) => r.data);
+
+      const res = await adminApi.commitStudentImport(validStudents);
+      setImportSuccessMessage(
+        isAmharic 
+          ? `${res.importedCount} ተማሪዎች በተሳካ ሁኔታ ወደ ዳታቤዝ ገብተዋል!`
+          : `${res.importedCount} student records successfully imported into database!`
+      );
       setPreviewData(null);
       setSelectedFile(null);
+      setImportVersion(prev => prev + 1);
     } catch (err: any) {
-      alert(err?.response?.data?.message || 'Error importing students');
+      alert(err?.response?.data?.message || 'Import commit failed');
     } finally {
       setCommitting(false);
     }
   };
 
   const downloadSampleTemplate = () => {
-    const csvHeader = '\uFEFFfullName,fullNameAmharic,gradeLevel,gender,phoneNumber\n';
-    const sampleRows = [
-      'Abebe Kebede,አበበ ከበደ,4,M,0911000101',
-      'Tigist Haile,ትዕግስት ኃይሌ,4,F,0911000102',
-      'Samuel Tadesse,ሳሙኤል ታደሰ,5,M,0911000103',
-      'Bethlehem Girma,ቤተልሔም ግርማ,6,F,0911000104',
-      'Ephrem Assefa,ኤፍሬም አሰፋ,7,M,0911000105',
-      'Meseret Desta,መሰረት ደስታ,8,F,0911000106',
-      'Henok Getachew,ሄኖክ ጌታቸው,9,M,0911000107',
-      'Kalkidan Berhanu,ቃልኪዳን ብርሃኑ,10,F,0911000108'
-    ].join('\n');
+    const csvContent = 
+      '\uFEFF' + // UTF-8 BOM
+      'fullNameAmharic,fullName,gradeLevel,gender,phoneNumber\n' +
+      'ካሌብ ሙላቱ,Kaleb Mulatu,4,M,0911000110\n' +
+      'ሀዊ ቶሎሳ,Hawi Tolosa,4,F,0911000111\n' +
+      'ያሬድ ጥላሁን,Yared Tilahun,5,M,0911000112\n' +
+      'ፍቅርተ ተሾመ,Fikirte Teshome,5,F,0911000113\n' +
+      'ሮቤል ሰሎሞን,Robel Solomon,6,M,0911000114\n' +
+      'ቤተልሔም ኃይሉ,Bethlehem Hailu,6,F,0911000115\n' +
+      'ቢንያም መስፍን,Biniyam Mesfin,7,M,0911000116\n' +
+      'ኤደን ወርቁ,Eden Worku,7,F,0911000117\n' +
+      'አማኑኤል ግርማ,Amanuel Girma,8,M,0911000118\n' +
+      'ሳሮን ዳንኤል,Saron Daniel,8,F,0911000119\n' +
+      'ዮሐንስ ነጋሽ,Yohannes Negash,9,M,0911000120\n' +
+      'ብሌን አስራት,Blen Asrat,9,F,0911000121\n' +
+      'ዳዊት አለማየሁ,Dawit Alemayehu,10,M,0911000122\n' +
+      'ሀናን ከማል,Hanan Kemal,10,F,0911000123\n';
 
-    const blob = new Blob([csvHeader + sampleRows], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -106,31 +126,31 @@ export const StudentImportView: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       {/* Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900 tracking-tight flex items-center gap-3">
-            <UploadCloud className="w-8 h-8 text-gold-500" />
-            {t('admin.import.title')}
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5 font-['Noto_Sans_Ethiopic']">
+            <UploadCloud className="w-6 h-6 text-[#d4af37]" />
+            <span>{t('admin.import.title')}</span>
           </h1>
-          <p className="mt-1 text-sm text-slate-500 max-w-3xl">
+          <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-3xl font-['Noto_Sans_Ethiopic']">
             {t('admin.import.subtitle')}
           </p>
         </div>
 
         <button
           onClick={downloadSampleTemplate}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-300 hover:border-gold-500 text-navy-900 font-bold text-sm shadow-sm transition-all"
+          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-xs sm:text-sm shadow-sm transition-colors duration-150 self-start sm:self-auto"
         >
-          <Download className="w-4 h-4 text-gold-500" />
+          <Download className="w-4 h-4 text-[#d4af37]" />
           <span>{t('admin.import.downloadTemplate')}</span>
         </button>
       </div>
 
       {importSuccessMessage && (
-        <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center gap-2 shadow-sm animate-in fade-in">
-          <CheckCircle className="w-5 h-5 text-emerald-600" />
+        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-medium flex items-center gap-2 shadow-sm">
+          <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{importSuccessMessage}</span>
         </div>
       )}
@@ -142,10 +162,10 @@ export const StudentImportView: React.FC = () => {
         onDragOver={handleDrag}
         onDrop={handleDrop}
         onClick={() => fileInputRef.current?.click()}
-        className={`border-2 border-dashed rounded-3xl p-8 sm:p-12 text-center cursor-pointer transition-all ${
+        className={`border-2 border-dashed rounded-2xl p-8 sm:p-10 text-center cursor-pointer transition-colors duration-150 ${
           dragActive
-            ? 'border-gold-500 bg-gold-50/50 scale-[1.01]'
-            : 'border-slate-300 hover:border-gold-500/70 bg-white'
+            ? 'border-[#d4af37] bg-amber-500/10'
+            : 'border-slate-300 dark:border-slate-700 hover:border-[#d4af37] bg-white dark:bg-[#111a2e]'
         }`}
       >
         <input
@@ -156,43 +176,43 @@ export const StudentImportView: React.FC = () => {
           className="hidden"
         />
 
-        <div className="w-16 h-16 rounded-2xl bg-navy-50 border border-gold-500/30 flex items-center justify-center text-navy-900 mx-auto mb-4">
-          <FileSpreadsheet className="w-8 h-8 text-gold-600" />
+        <div className="w-12 h-12 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[#d4af37] mx-auto mb-3">
+          <FileSpreadsheet className="w-6 h-6 text-[#d4af37]" />
         </div>
 
-        <h3 className="text-lg font-bold text-navy-900 mb-1">
+        <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 mb-1 font-['Noto_Sans_Ethiopic']">
           {selectedFile ? selectedFile.name : t('admin.import.dragDrop')}
         </h3>
-        <p className="text-xs text-slate-400 max-w-md mx-auto mb-3">
+        <p className="text-xs text-slate-400 dark:text-slate-500 max-w-md mx-auto mb-2 font-['Noto_Sans_Ethiopic']">
           {t('admin.import.supportsUtf8')}
         </p>
 
         {loading && (
-          <div className="flex items-center justify-center gap-2 text-sm text-gold-600 font-semibold mt-2">
+          <div className="flex items-center justify-center gap-2 text-xs text-[#d4af37] font-semibold mt-2">
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Validating CSV rows...</span>
+            <span>{isAmharic ? 'የ CSV ፋይሉን በመመርመር ላይ...' : 'Validating CSV rows...'}</span>
           </div>
         )}
       </div>
 
       {/* Validation Preview Table */}
       {previewData && (
-        <div className="mt-10 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/50">
+        <div className="bg-white dark:bg-[#111a2e] rounded-xl border border-slate-200 dark:border-slate-800/80 shadow-sm overflow-hidden transition-colors duration-150">
+          <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50 dark:bg-slate-900/60">
             <div>
-              <h3 className="text-lg font-bold text-navy-900 flex items-center gap-2">
-                <FileText className="w-5 h-5 text-gold-500" />
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 font-['Noto_Sans_Ethiopic']">
+                <FileText className="w-4 h-4 text-[#d4af37]" />
                 {t('admin.import.previewTitle')}
               </h3>
-              <div className="flex items-center gap-4 mt-1 text-xs font-semibold">
-                <span className="text-slate-600">
-                  {t('admin.import.totalRows')}: <strong className="text-navy-900">{previewData.totalRows}</strong>
+              <div className="flex items-center gap-3 mt-1 text-xs font-medium">
+                <span className="text-slate-600 dark:text-slate-400">
+                  {t('admin.import.totalRows')}: <strong className="text-slate-900 dark:text-slate-200 font-mono">{previewData.totalRows}</strong>
                 </span>
-                <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                <span className="text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 font-mono">
                   {t('admin.import.validRows')}: {previewData.validRowsCount}
                 </span>
                 {previewData.invalidRowsCount > 0 && (
-                  <span className="text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
+                  <span className="text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded border border-rose-200 dark:border-rose-900 font-mono">
                     {t('admin.import.invalidRows')}: {previewData.invalidRowsCount}
                   </span>
                 )}
@@ -202,42 +222,42 @@ export const StudentImportView: React.FC = () => {
             <button
               onClick={handleCommit}
               disabled={committing || previewData.validRowsCount === 0}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-gold-400 font-bold text-sm shadow transition-all disabled:opacity-50"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 dark:bg-[#d4af37] dark:hover:bg-[#c49f2e] text-white dark:text-navy-950 font-semibold text-xs sm:text-sm shadow-sm transition-colors disabled:opacity-50"
             >
-              {committing ? <Loader2 className="w-4 h-4 animate-spin text-gold-400" /> : <Check className="w-4 h-4 text-gold-400" />}
+              {committing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
               <span>{t('admin.import.commitBtn')} ({previewData.validRowsCount})</span>
             </button>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-100/70 text-slate-700 text-xs uppercase font-bold border-b border-slate-200">
+            <table className="w-full text-left text-sm min-w-[700px]">
+              <thead className="bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 text-xs font-semibold border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th className="px-4 py-3">{t('admin.import.colRow')}</th>
                   <th className="px-4 py-3">{t('admin.import.colNameAm')}</th>
                   <th className="px-4 py-3">{t('admin.import.colNameEn')}</th>
                   <th className="px-4 py-3">{t('admin.import.colGrade')}</th>
                   <th className="px-4 py-3">{t('admin.import.colGender')}</th>
-                  <th className="px-4 py-3">ስልክ ቁጥር (Phone)</th>
+                  <th className="px-4 py-3">{isAmharic ? 'ስልክ ቁጥር' : 'Phone'}</th>
                   <th className="px-4 py-3">{t('admin.import.colStatus')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                 {previewData.rows.map((row: any) => (
-                  <tr key={row.rowNumber} className={row.isValid ? 'hover:bg-slate-50/50' : 'bg-rose-50/40'}>
+                  <tr key={row.rowNumber} className={row.isValid ? 'hover:bg-slate-50/60 dark:hover:bg-slate-800/40 text-slate-900 dark:text-slate-100' : 'bg-rose-50/40 dark:bg-rose-950/20 text-rose-900 dark:text-rose-200'}>
                     <td className="px-4 py-3 text-slate-400 font-mono text-xs">{row.rowNumber}</td>
-                    <td className="px-4 py-3 font-semibold text-slate-800">{row.data.fullNameAmharic}</td>
-                    <td className="px-4 py-3 text-slate-600">{row.data.fullName}</td>
-                    <td className="px-4 py-3 font-bold text-navy-900">{row.data.gradeLevel}</td>
-                    <td className="px-4 py-3 text-slate-600">{row.data.gender}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-600">{row.data.phoneNumber || '-'}</td>
+                    <td className="px-4 py-3 font-medium font-['Noto_Sans_Ethiopic']">{row.data.fullNameAmharic}</td>
+                    <td className="px-4 py-3 text-slate-600 dark:text-slate-400 text-xs">{row.data.fullName}</td>
+                    <td className="px-4 py-3 font-semibold font-mono">{row.data.gradeLevel}</td>
+                    <td className="px-4 py-3 text-xs">{row.data.gender}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-slate-600 dark:text-slate-400">{row.data.phoneNumber || '-'}</td>
                     <td className="px-4 py-3">
                       {row.isValid ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
                           <CheckCircle className="w-3 h-3" /> Valid
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800" title={row.errors.join('; ')}>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900" title={row.errors.join('; ')}>
                           <AlertCircle className="w-3 h-3" /> {row.errors[0]}
                         </span>
                       )}
@@ -249,6 +269,13 @@ export const StudentImportView: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Live Database Students Directory */}
+      <div className="pt-2">
+        <StudentDirectoryPanel refreshTrigger={importVersion} />
+      </div>
     </div>
   );
 };
+
+export default StudentImportView;

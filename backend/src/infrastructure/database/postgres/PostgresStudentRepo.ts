@@ -2,26 +2,32 @@ import { Injectable } from '@nestjs/common';
 import { StudentRepositoryPort } from '../../../application/ports/out/StudentRepositoryPort';
 import { Student, StudentStatus } from '../../../domain/entities/Student';
 import { DatabaseService } from './DatabaseService';
+import { normalizeEthiopianPhone } from '../../../domain/utils/phone';
 
 @Injectable()
 export class PostgresStudentRepo implements StudentRepositoryPort {
   constructor(private readonly db: DatabaseService) {}
 
   public async findById(id: string): Promise<Student | null> {
-    if (!this.db.getIsConnected()) {
-      const mem = this.db.getMemoryStore().students.find(s => s.id === id);
-      return mem ? this.mapRow(mem) : null;
-    }
     const res = await this.db.query('SELECT * FROM students WHERE id = $1', [id]);
     return res.rows.length > 0 ? this.mapRow(res.rows[0]) : null;
   }
 
   public async findByCode(code: string): Promise<Student | null> {
-    if (!this.db.getIsConnected()) {
-      const mem = this.db.getMemoryStore().students.find(s => s.student_code === code);
-      return mem ? this.mapRow(mem) : null;
-    }
     const res = await this.db.query('SELECT * FROM students WHERE student_code = $1', [code]);
+    return res.rows.length > 0 ? this.mapRow(res.rows[0]) : null;
+  }
+
+  public async findByPhone(phone: string): Promise<Student | null> {
+    if (!phone) return null;
+    const clean = phone.trim();
+    const normalized = normalizeEthiopianPhone(clean);
+    const res = await this.db.query(
+      `SELECT * FROM students 
+       WHERE phone_number = $1 OR phone_number = $2 OR phone_number = $3 
+       LIMIT 1`,
+      [clean, normalized, normalized.replace(/^0/, '+251')]
+    );
     return res.rows.length > 0 ? this.mapRow(res.rows[0]) : null;
   }
 
@@ -30,19 +36,11 @@ export class PostgresStudentRepo implements StudentRepositoryPort {
       'SELECT * FROM students WHERE grade_level = $1 ORDER BY student_code ASC',
       [gradeLevel]
     );
-    if (res.rows.length === 0 && !this.db.getIsConnected()) {
-      return this.db.getMemoryStore().students
-        .filter(s => s.grade_level === gradeLevel)
-        .map(s => this.mapRow(s));
-    }
     return res.rows.map(r => this.mapRow(r));
   }
 
   public async findAll(): Promise<Student[]> {
     const res = await this.db.query('SELECT * FROM students ORDER BY grade_level ASC, student_code ASC');
-    if (res.rows.length === 0 && !this.db.getIsConnected()) {
-      return this.db.getMemoryStore().students.map(s => this.mapRow(s));
-    }
     return res.rows.map(r => this.mapRow(r));
   }
 
@@ -72,25 +70,6 @@ export class PostgresStudentRepo implements StudentRepositoryPort {
       student.createdAt
     ]);
 
-    // Update memory cache
-    const memList = this.db.getMemoryStore().students;
-    const idx = memList.findIndex(s => s.id === student.id);
-    const row = {
-      id: student.id,
-      student_code: student.studentCode,
-      full_name: student.fullName,
-      full_name_amharic: student.fullNameAmharic,
-      grade_level: student.gradeLevel,
-      gender: student.gender,
-      phone_number: student.phoneNumber,
-      phoneNumber: student.phoneNumber,
-      section: student.section,
-      status: student.status,
-      created_at: student.createdAt
-    };
-    if (idx >= 0) memList[idx] = row;
-    else memList.push(row);
-
     return student;
   }
 
@@ -106,12 +85,6 @@ export class PostgresStudentRepo implements StudentRepositoryPort {
       'UPDATE students SET grade_level = $1, status = $2 WHERE id = $3',
       [gradeLevel, status, id]
     );
-
-    const mem = this.db.getMemoryStore().students.find(s => s.id === id);
-    if (mem) {
-      mem.grade_level = gradeLevel;
-      mem.status = status;
-    }
   }
 
   private mapRow(row: any): Student {

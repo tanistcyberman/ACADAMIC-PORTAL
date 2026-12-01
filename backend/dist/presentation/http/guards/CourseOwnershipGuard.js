@@ -36,14 +36,6 @@ let CourseOwnershipGuard = class CourseOwnershipGuard {
             return true;
         }
         const teacherId = user.sub || user.id;
-        const memCourse = this.db.getMemoryStore().courses.find(c => c.id === courseId);
-        if (memCourse) {
-            const assigned = memCourse.teacher_id || memCourse.assigned_teacher_id || memCourse.assignedTeacherId;
-            if (assigned !== teacherId) {
-                throw new common_1.ForbiddenException('ይህንን ትምህርት ለማስተካከል ወይም ነጥብ ለመመዝገብ ፈቃድ የለዎትም (You can only access courses assigned to you)');
-            }
-            return true;
-        }
         const result = await this.db.query(`SELECT id, teacher_id FROM courses WHERE id = $1`, [courseId]);
         if (!result.rows || result.rows.length === 0) {
             throw new common_1.NotFoundException('ትምህርቱ አልተገኘም (Course not found)');

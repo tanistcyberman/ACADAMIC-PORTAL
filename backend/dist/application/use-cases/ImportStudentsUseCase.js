@@ -2,9 +2,13 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ImportStudentsUseCase = void 0;
 const Student_1 = require("../../domain/entities/Student");
+const User_1 = require("../../domain/entities/User");
+const phone_1 = require("../../domain/utils/phone");
+const bcrypt = require("bcryptjs");
 class ImportStudentsUseCase {
-    constructor(studentRepo) {
+    constructor(studentRepo, userRepo) {
         this.studentRepo = studentRepo;
+        this.userRepo = userRepo;
     }
     validateCsvRow(row, rowNumber) {
         const errors = [];
@@ -24,7 +28,8 @@ class ImportStudentsUseCase {
         const rawGender = (row.gender || row['ጾታ'] || row['Gender'] || '').toString().trim().toUpperCase();
         const gender = (rawGender === 'F' || rawGender === 'ሴ' || rawGender === 'FEMALE') ? 'F' : 'M';
         const section = (row.section || row['Section'] || row['ክፍል ክፍል'] || '1').toString().trim();
-        const phoneNumber = (row.phoneNumber || row['ስልክ ቁጥር'] || row['Phone Number'] || row['phone'] || '').toString().trim();
+        const rawPhoneNumber = (row.phoneNumber || row['ስልክ ቁጥር'] || row['Phone Number'] || row['phone'] || '').toString().trim();
+        const normalizedPhone = (0, phone_1.normalizeEthiopianPhone)(rawPhoneNumber) || rawPhoneNumber;
         if (!fullName && !fullNameAmharic) {
             errors.push('Student Name is required / የተማሪ ስም ያስፈልጋል');
         }
@@ -37,7 +42,7 @@ class ImportStudentsUseCase {
             gradeLevel: isNaN(gradeLevel) ? 4 : gradeLevel,
             gender,
             section: section || '1',
-            phoneNumber: phoneNumber || undefined
+            phoneNumber: normalizedPhone || undefined
         };
         return {
             rowNumber,
@@ -80,9 +85,34 @@ class ImportStudentsUseCase {
         const studentsToSave = validRows.map(row => {
             const id = `stu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
             const studentCode = this.generateStudentCode(row.gradeLevel, existingCodes);
-            return new Student_1.Student(id, studentCode, row.fullName, row.fullNameAmharic, row.gradeLevel, row.gender, row.section || '1', 'ACTIVE', new Date(), row.phoneNumber || undefined);
+            const normalizedPhone = (0, phone_1.normalizeEthiopianPhone)(row.phoneNumber) || row.phoneNumber;
+            return new Student_1.Student(id, studentCode, row.fullName, row.fullNameAmharic, row.gradeLevel, row.gender, row.section || '1', 'ACTIVE', new Date(), normalizedPhone || undefined);
         });
-        return await this.studentRepo.saveMany(studentsToSave);
+        const savedStudents = await this.studentRepo.saveMany(studentsToSave);
+        if (this.userRepo) {
+            const createdPhonesInBatch = new Set();
+            for (const student of savedStudents) {
+                const phone = student.phoneNumber ? (0, phone_1.normalizeEthiopianPhone)(student.phoneNumber) : '';
+                if (!phone)
+                    continue;
+                if (createdPhonesInBatch.has(phone))
+                    continue;
+                createdPhonesInBatch.add(phone);
+                try {
+                    const existingUser = await this.userRepo.findByUsername(phone);
+                    if (existingUser) {
+                        continue;
+                    }
+                    const passwordHash = await bcrypt.hash(phone, 10);
+                    const user = new User_1.User(`usr_stu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`, phone, '', passwordHash, 'STUDENT', student.fullName, student.fullNameAmharic || student.fullName, student.id, new Date(), phone);
+                    await this.userRepo.save(user);
+                }
+                catch (err) {
+                    console.warn(`[ImportStudentsUseCase] Skipping user creation for phone ${phone}:`, err);
+                }
+            }
+        }
+        return savedStudents;
     }
     parseCsvLine(line) {
         const values = [];

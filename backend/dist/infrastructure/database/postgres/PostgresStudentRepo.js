@@ -13,40 +13,35 @@ exports.PostgresStudentRepo = void 0;
 const common_1 = require("@nestjs/common");
 const Student_1 = require("../../../domain/entities/Student");
 const DatabaseService_1 = require("./DatabaseService");
+const phone_1 = require("../../../domain/utils/phone");
 let PostgresStudentRepo = class PostgresStudentRepo {
     constructor(db) {
         this.db = db;
     }
     async findById(id) {
-        if (!this.db.getIsConnected()) {
-            const mem = this.db.getMemoryStore().students.find(s => s.id === id);
-            return mem ? this.mapRow(mem) : null;
-        }
         const res = await this.db.query('SELECT * FROM students WHERE id = $1', [id]);
         return res.rows.length > 0 ? this.mapRow(res.rows[0]) : null;
     }
     async findByCode(code) {
-        if (!this.db.getIsConnected()) {
-            const mem = this.db.getMemoryStore().students.find(s => s.student_code === code);
-            return mem ? this.mapRow(mem) : null;
-        }
         const res = await this.db.query('SELECT * FROM students WHERE student_code = $1', [code]);
+        return res.rows.length > 0 ? this.mapRow(res.rows[0]) : null;
+    }
+    async findByPhone(phone) {
+        if (!phone)
+            return null;
+        const clean = phone.trim();
+        const normalized = (0, phone_1.normalizeEthiopianPhone)(clean);
+        const res = await this.db.query(`SELECT * FROM students 
+       WHERE phone_number = $1 OR phone_number = $2 OR phone_number = $3 
+       LIMIT 1`, [clean, normalized, normalized.replace(/^0/, '+251')]);
         return res.rows.length > 0 ? this.mapRow(res.rows[0]) : null;
     }
     async findByGrade(gradeLevel) {
         const res = await this.db.query('SELECT * FROM students WHERE grade_level = $1 ORDER BY student_code ASC', [gradeLevel]);
-        if (res.rows.length === 0 && !this.db.getIsConnected()) {
-            return this.db.getMemoryStore().students
-                .filter(s => s.grade_level === gradeLevel)
-                .map(s => this.mapRow(s));
-        }
         return res.rows.map(r => this.mapRow(r));
     }
     async findAll() {
         const res = await this.db.query('SELECT * FROM students ORDER BY grade_level ASC, student_code ASC');
-        if (res.rows.length === 0 && !this.db.getIsConnected()) {
-            return this.db.getMemoryStore().students.map(s => this.mapRow(s));
-        }
         return res.rows.map(r => this.mapRow(r));
     }
     async save(student) {
@@ -74,25 +69,6 @@ let PostgresStudentRepo = class PostgresStudentRepo {
             student.status,
             student.createdAt
         ]);
-        const memList = this.db.getMemoryStore().students;
-        const idx = memList.findIndex(s => s.id === student.id);
-        const row = {
-            id: student.id,
-            student_code: student.studentCode,
-            full_name: student.fullName,
-            full_name_amharic: student.fullNameAmharic,
-            grade_level: student.gradeLevel,
-            gender: student.gender,
-            phone_number: student.phoneNumber,
-            phoneNumber: student.phoneNumber,
-            section: student.section,
-            status: student.status,
-            created_at: student.createdAt
-        };
-        if (idx >= 0)
-            memList[idx] = row;
-        else
-            memList.push(row);
         return student;
     }
     async saveMany(students) {
@@ -103,11 +79,6 @@ let PostgresStudentRepo = class PostgresStudentRepo {
     }
     async updateGradeAndStatus(id, gradeLevel, status) {
         await this.db.query('UPDATE students SET grade_level = $1, status = $2 WHERE id = $3', [gradeLevel, status, id]);
-        const mem = this.db.getMemoryStore().students.find(s => s.id === id);
-        if (mem) {
-            mem.grade_level = gradeLevel;
-            mem.status = status;
-        }
     }
     mapRow(row) {
         return new Student_1.Student(row.id, row.student_code || row.studentCode, row.full_name || row.fullName, row.full_name_amharic || row.fullNameAmharic, parseInt(row.grade_level || row.gradeLevel, 10), row.gender, row.section || '1', row.status || 'ACTIVE', new Date(row.created_at || row.createdAt || Date.now()), row.phone_number || row.phoneNumber || '');

@@ -10,7 +10,7 @@ export declare class User {
     readonly studentId?: string;
     readonly createdAt: Date;
     readonly phoneNumber?: string;
-    constructor(id: string, username: string, email: string, passwordHash: string, role: UserRole, fullName: string, fullNameAmharic: string, studentId?: string, createdAt?: Date, phoneNumber?: string);
+    constructor(id: string, username: string, email?: string, passwordHash?: string, role?: UserRole, fullName?: string, fullNameAmharic?: string, studentId?: string, createdAt?: Date, phoneNumber?: string);
     isAdmin(): boolean;
     isTeacher(): boolean;
     isStudent(): boolean;

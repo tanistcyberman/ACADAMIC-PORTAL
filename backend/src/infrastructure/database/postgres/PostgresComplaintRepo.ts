@@ -8,10 +8,6 @@ export class PostgresComplaintRepo implements ComplaintRepositoryPort {
   constructor(private readonly db: DatabaseService) {}
 
   public async findById(id: string): Promise<Complaint | null> {
-    if (!this.db.getIsConnected()) {
-      const mem = this.db.getMemoryStore().complaints.find(c => c.id === id);
-      return mem ? this.mapRow(mem) : null;
-    }
     const res = await this.db.query(
       `SELECT c.*, s.student_code, s.full_name as student_name, s.full_name_amharic as student_name_amharic,
               co.name as course_name, co.name_amharic as course_name_amharic
@@ -25,12 +21,6 @@ export class PostgresComplaintRepo implements ComplaintRepositoryPort {
   }
 
   public async findByStudentId(studentId: string): Promise<Complaint[]> {
-    if (!this.db.getIsConnected()) {
-      return this.db.getMemoryStore().complaints
-        .filter(c => c.student_id === studentId)
-        .map(c => this.mapRow(c))
-        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-    }
     const res = await this.db.query(
       `SELECT c.*, s.student_code, s.full_name as student_name, s.full_name_amharic as student_name_amharic,
               co.name as course_name, co.name_amharic as course_name_amharic
@@ -41,20 +31,10 @@ export class PostgresComplaintRepo implements ComplaintRepositoryPort {
        ORDER BY c.created_at DESC`,
       [studentId]
     );
-    if (res.rows.length === 0 && !this.db.getIsConnected()) {
-      return this.db.getMemoryStore().complaints
-        .filter(c => c.student_id === studentId)
-        .map(c => this.mapRow(c));
-    }
     return res.rows.map(r => this.mapRow(r));
   }
 
   public async findAll(): Promise<Complaint[]> {
-    if (!this.db.getIsConnected()) {
-      return this.db.getMemoryStore().complaints
-        .map(c => this.mapRow(c))
-        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-    }
     const res = await this.db.query(
       `SELECT c.*, s.student_code, s.full_name as student_name, s.full_name_amharic as student_name_amharic,
               co.name as course_name, co.name_amharic as course_name_amharic
@@ -63,9 +43,6 @@ export class PostgresComplaintRepo implements ComplaintRepositoryPort {
        LEFT JOIN courses co ON c.course_id = co.id
        ORDER BY c.created_at DESC`
     );
-    if (res.rows.length === 0 && !this.db.getIsConnected()) {
-      return this.db.getMemoryStore().complaints.map(c => this.mapRow(c));
-    }
     return res.rows.map(r => this.mapRow(r));
   }
 
@@ -91,38 +68,6 @@ export class PostgresComplaintRepo implements ComplaintRepositoryPort {
       complaint.repliedAt,
       complaint.createdAt
     ]);
-
-    // Memory update
-    const memList = this.db.getMemoryStore().complaints;
-    const idx = memList.findIndex(c => c.id === complaint.id);
-
-    // Look up student details from memory for clean joined display
-    const stu = this.db.getMemoryStore().students.find(s => s.id === complaint.studentId);
-    const crs = complaint.courseId ? this.db.getMemoryStore().courses.find(c => c.id === complaint.courseId) : null;
-
-    const row = {
-      id: complaint.id,
-      student_id: complaint.studentId,
-      course_id: complaint.courseId,
-      subject: complaint.subject,
-      message: complaint.message,
-      reply: complaint.reply,
-      status: complaint.status,
-      replied_by: complaint.repliedBy,
-      replied_at: complaint.repliedAt,
-      created_at: complaint.createdAt,
-      student_code: stu?.student_code || complaint.studentCode || '',
-      student_name: stu?.full_name || complaint.studentName || '',
-      student_name_amharic: stu?.full_name_amharic || complaint.studentNameAmharic || '',
-      course_name: crs?.name || complaint.courseName || '',
-      course_name_amharic: crs?.name_amharic || complaint.courseNameAmharic || ''
-    };
-
-    if (idx >= 0) {
-      memList[idx] = row;
-    } else {
-      memList.unshift(row);
-    }
 
     return complaint;
   }

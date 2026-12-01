@@ -61,8 +61,7 @@ let AdminController = class AdminController {
             username: t.username,
             fullName: t.fullName,
             fullNameAmharic: t.fullNameAmharic,
-            phoneNumber: t.phoneNumber || '',
-            email: t.email
+            phoneNumber: t.phoneNumber || ''
         }));
     }
     async createTeacher(dto) {
@@ -77,8 +76,7 @@ let AdminController = class AdminController {
         }
         const passwordHash = await bcrypt.hash(dto.password.trim(), 10);
         const teacherId = `usr_teacher_${Date.now()}`;
-        const generatedEmail = dto.email?.trim() || `${cleanUsername}@portal.local`;
-        const teacher = new User_1.User(teacherId, cleanUsername, generatedEmail, passwordHash, 'TEACHER', dto.fullName.trim(), (dto.fullNameAmharic || dto.fullName).trim(), null, new Date(), cleanPhone);
+        const teacher = new User_1.User(teacherId, cleanUsername, '', passwordHash, 'TEACHER', dto.fullName.trim(), (dto.fullNameAmharic || dto.fullName).trim(), undefined, new Date(), cleanPhone);
         await this.userRepo.save(teacher);
         if (dto.courseIds && Array.isArray(dto.courseIds)) {
             for (const cId of dto.courseIds) {
@@ -93,7 +91,6 @@ let AdminController = class AdminController {
                 fullName: teacher.fullName,
                 fullNameAmharic: teacher.fullNameAmharic,
                 phoneNumber: teacher.phoneNumber,
-                email: teacher.email,
                 role: teacher.role,
             },
             assignedCourseIds: dto.courseIds || []
@@ -117,6 +114,26 @@ let AdminController = class AdminController {
             return await this.studentRepo.findByGrade(parseInt(grade, 10));
         }
         return await this.studentRepo.findAll();
+    }
+    async createStudent(dto) {
+        if (!dto.fullName || !dto.fullName.trim()) {
+            throw new common_1.BadRequestException('የተማሪው ሙሉ ስም ያስፈልጋል (Student full name is required)');
+        }
+        const gradeLevel = Number(dto.gradeLevel);
+        if (isNaN(gradeLevel) || gradeLevel < 4 || gradeLevel > 10) {
+            throw new common_1.BadRequestException('ክፍል ከ 4 እስከ 10 መሆን አለበት (Grade level must be between 4 and 10)');
+        }
+        const saved = await this.importStudentsUseCase.commitImport([
+            {
+                fullName: dto.fullName.trim(),
+                fullNameAmharic: (dto.fullNameAmharic || dto.fullName).trim(),
+                gradeLevel,
+                gender: dto.gender === 'F' ? 'F' : 'M',
+                section: dto.section?.trim() || '1',
+                phoneNumber: dto.phoneNumber?.trim() || undefined,
+            },
+        ]);
+        return { success: true, student: saved[0] };
     }
     async previewCsv(file, csvText) {
         let content = csvText;
@@ -233,6 +250,13 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "getStudents", null);
+__decorate([
+    (0, common_1.Post)('students'),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "createStudent", null);
 __decorate([
     (0, common_1.Post)('students/preview-csv'),
     (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('file')),

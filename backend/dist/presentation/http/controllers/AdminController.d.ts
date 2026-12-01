@@ -26,14 +26,12 @@ export declare class AdminController {
         fullName: string;
         fullNameAmharic: string;
         phoneNumber: string;
-        email: string;
     }[]>;
     createTeacher(dto: {
         username: string;
         fullName: string;
         fullNameAmharic: string;
         phoneNumber: string;
-        email?: string;
         password: string;
         courseIds?: string[];
     }): Promise<{
@@ -44,7 +42,6 @@ export declare class AdminController {
             fullName: string;
             fullNameAmharic: string;
             phoneNumber: string;
-            email: string;
             role: import("../../../domain/entities/User").UserRole;
         };
         assignedCourseIds: string[];
@@ -56,6 +53,17 @@ export declare class AdminController {
         course: import("../../../domain/entities/Course").Course;
     }>;
     getStudents(grade?: string): Promise<import("../../../domain/entities/Student").Student[]>;
+    createStudent(dto: {
+        fullName: string;
+        fullNameAmharic?: string;
+        gradeLevel: number;
+        gender: 'M' | 'F';
+        phoneNumber?: string;
+        section?: string;
+    }): Promise<{
+        success: boolean;
+        student: import("../../../domain/entities/Student").Student;
+    }>;
     previewCsv(file?: Express.Multer.File, csvText?: string): Promise<import("../../../application/use-cases/ImportStudentsUseCase").CSVPreviewResult>;
     commitImport(rows: CSVStudentRow[]): Promise<{
         success: boolean;

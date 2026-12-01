@@ -4,11 +4,9 @@ import { teacherApi } from '../../services/api';
 import { 
   BookOpen, 
   Save, 
-  CheckCircle, 
   CheckCircle2, 
   XCircle, 
   Clock, 
-  Calendar,
   Loader2,
   AlertCircle,
   User
@@ -31,6 +29,8 @@ interface GradeRow {
 
 export const DigitalGradebookView: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const isAmharic = i18n.language === 'am';
+
   const [courses, setCourses] = useState<any[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<string>('');
   const [gradeRows, setGradeRows] = useState<GradeRow[]>([]);
@@ -136,7 +136,7 @@ export const DigitalGradebookView: React.FC = () => {
       }));
 
       await teacherApi.batchUpdateGrades(payload);
-      setSuccessMsg('ውጤቶች በተሳካ ሁኔታ ተመዝግበዋል! (All grades saved and computed successfully)');
+      setSuccessMsg(isAmharic ? 'ውጤቶች በተሳካ ሁኔታ ተመዝግበዋል!' : 'Grades saved and calculated successfully!');
       setGradeRows(prev => prev.map(r => ({ ...r, isDirty: false })));
       setTimeout(() => setSuccessMsg(null), 3500);
     } catch (err: any) {
@@ -150,15 +150,15 @@ export const DigitalGradebookView: React.FC = () => {
   const dirtyCount = gradeRows.filter(r => r.isDirty).length;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       {/* Title & Save Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900 dark:text-white tracking-tight flex items-center gap-3">
-            <BookOpen className="w-7 h-7 sm:w-8 sm:h-8 text-gold-500" />
-            {t('teacher.gradebook.title')}
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5 font-['Noto_Sans_Ethiopic']">
+            <BookOpen className="w-6 h-6 text-[#d4af37]" />
+            <span>{t('teacher.gradebook.title')}</span>
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
+          <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-2xl font-['Noto_Sans_Ethiopic']">
             {t('teacher.gradebook.subtitle')}
           </p>
         </div>
@@ -167,12 +167,12 @@ export const DigitalGradebookView: React.FC = () => {
           <button
             onClick={handleSaveAll}
             disabled={saving || loadingStudents || gradeRows.length === 0}
-            className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-navy-900 hover:bg-navy-800 dark:bg-gold-500 dark:hover:bg-gold-600 text-gold-400 dark:text-navy-950 font-extrabold text-sm shadow-md transition-all disabled:opacity-50 self-stretch sm:self-auto justify-center active:scale-95"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-navy-900 hover:bg-navy-800 dark:bg-[#d4af37] dark:hover:bg-[#c49f2e] text-white dark:text-navy-950 font-semibold text-xs sm:text-sm shadow-sm transition-colors duration-150 disabled:opacity-50 self-stretch sm:self-auto justify-center"
           >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin text-gold-400 dark:text-navy-950" /> : <Save className="w-4 h-4 text-gold-500 dark:text-navy-950" />}
-            <span>{saving ? 'በመመዝገብ ላይ...' : t('teacher.gradebook.saveAll')}</span>
+            {saving ? <Loader2 className="w-4 h-4 animate-spin text-white dark:text-navy-950" /> : <Save className="w-4 h-4 text-[#d4af37] dark:text-navy-950" />}
+            <span>{saving ? (isAmharic ? 'በመመዝገብ ላይ...' : 'Saving...') : t('teacher.gradebook.saveAll')}</span>
             {dirtyCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-xs bg-gold-400/20 text-gold-300 dark:bg-navy-900 dark:text-gold-400 font-bold">
+              <span className="px-2 py-0.5 rounded-full text-[11px] bg-white/20 dark:bg-navy-900 text-white dark:text-[#d4af37] font-bold">
                 {dirtyCount}
               </span>
             )}
@@ -181,47 +181,49 @@ export const DigitalGradebookView: React.FC = () => {
       </div>
 
       {successMsg && (
-        <div className="mb-6 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-sm font-semibold flex items-center gap-2.5 shadow-sm animate-in fade-in">
-          <CheckCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+        <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-medium flex items-center gap-2.5 shadow-sm">
+          <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {loadingCourses ? (
         <div className="py-20 text-center text-slate-400 font-medium flex flex-col items-center justify-center gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-gold-500" />
-          <span>ትምህርቶችን በመጫን ላይ... (Loading assigned courses...)</span>
+          <Loader2 className="w-8 h-8 animate-spin text-[#d4af37]" />
+          <span className="font-['Noto_Sans_Ethiopic'] text-sm">
+            {isAmharic ? 'ትምህርቶችን በመጫን ላይ...' : 'Loading assigned courses...'}
+          </span>
         </div>
       ) : courses.length === 0 ? (
-        /* Empty State Required by Spec */
-        <div className="bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-200/80 dark:border-amber-800/60 rounded-3xl p-8 text-center max-w-2xl mx-auto shadow-sm my-10">
-          <div className="w-16 h-16 rounded-full bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center mx-auto mb-4 text-amber-700 dark:text-amber-400">
-            <AlertCircle className="w-8 h-8" />
+        /* Empty State */
+        <div className="bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-6 sm:p-8 text-center max-w-xl mx-auto shadow-sm my-8">
+          <div className="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center mx-auto mb-3 text-amber-700 dark:text-amber-400">
+            <AlertCircle className="w-6 h-6" />
           </div>
-          <h2 className="text-xl font-bold text-amber-900 dark:text-amber-300 mb-2 font-['Noto_Sans_Ethiopic']">
-            ምንም የተመደበልዎት ትምህርት የለም። እባክዎ አድሚኑን ያነጋግሩ።
+          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-1.5 font-['Noto_Sans_Ethiopic']">
+            {isAmharic ? 'ምንም የተመደበልዎት ትምህርት የለም' : 'No Assigned Courses Found'}
           </h2>
-          <p className="text-sm text-amber-700 dark:text-amber-400">
-            You have no assigned courses. Please contact the administrator.
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-['Noto_Sans_Ethiopic']">
+            {isAmharic ? 'እባክዎ አድሚኑን ያነጋግሩ።' : 'Please contact the administrator.'}
           </p>
         </div>
       ) : (
         <>
-          {/* Course Selector Dropdown (ትምህርት ይምረጡ) */}
-          <div className="bg-white dark:bg-[#111a2e] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition-colors">
+          {/* Course Selector Dropdown */}
+          <div className="bg-white dark:bg-[#111a2e] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition-colors">
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full md:w-auto">
-              <label className="text-xs sm:text-sm font-bold text-navy-900 dark:text-slate-100 flex items-center gap-1.5 whitespace-nowrap">
-                <BookOpen className="w-4 h-4 text-gold-600" />
-                የተመደቡልዎት ትምህርቶች (My Assigned Courses):
+              <label className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2 whitespace-nowrap font-['Noto_Sans_Ethiopic']">
+                <BookOpen className="w-4 h-4 text-[#d4af37]" />
+                <span>{isAmharic ? 'የተመደቡልዎት ትምህርቶች:' : 'Assigned Courses:'}</span>
               </label>
               <select
                 value={selectedCourseId}
                 onChange={(e) => setSelectedCourseId(e.target.value)}
-                className="w-full sm:w-80 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-gold-500/50 text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-navy-900 dark:text-slate-100 transition-colors"
+                className="w-full sm:w-80 px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#d4af37]/30 focus:border-[#d4af37] text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 transition-colors"
               >
                 {courses.map(c => (
                   <option key={c.id} value={c.id}>
-                    {c.gradeLevel}ኛ ክፍል - {c.code}: {i18n.language === 'am' ? c.nameAmharic : c.name}
+                    {c.gradeLevel}ኛ ክፍል - {c.code}: {isAmharic ? c.nameAmharic : c.name}
                   </option>
                 ))}
               </select>
@@ -229,18 +231,18 @@ export const DigitalGradebookView: React.FC = () => {
 
             {selectedCourse && (
               <div className="flex flex-wrap items-center gap-2">
-                <div className="text-xs font-bold px-3 py-1.5 rounded-xl bg-navy-50 dark:bg-slate-800 text-navy-900 dark:text-gold-400 border border-navy-100 dark:border-slate-700">
-                  ክፍል፡ {selectedCourse.gradeLevel}ኛ ክፍል (1 ክፍል ብቻ)
+                <div className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                  {selectedCourse.gradeLevel}ኛ ክፍል
                 </div>
                 {selectedCourse.duration && (
-                  <div className="text-xs font-medium px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-gold-500" />
+                  <div className="text-xs font-medium px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-[#d4af37]" />
                     <span>ቆይታ፡ {selectedCourse.duration}</span>
                   </div>
                 )}
                 {selectedCourse.startDateEthiopic && (
-                  <div className="text-[11px] font-medium px-2.5 py-1.5 rounded-xl bg-gold-50/60 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 border border-gold-200/60 dark:border-slate-700 flex items-center gap-2">
-                    <span>መጀመሪያ፡ <strong className="text-navy-900 dark:text-white">{selectedCourse.startDateEthiopic}</strong></span>
+                  <div className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 flex items-center gap-2">
+                    <span>መጀመሪያ፡ <strong className="text-slate-900 dark:text-white">{selectedCourse.startDateEthiopic}</strong></span>
                     <span>•</span>
                     <span>Mid: <strong className="text-amber-600 dark:text-amber-400">{selectedCourse.midExamDateEthiopic}</strong></span>
                     <span>•</span>
@@ -251,32 +253,35 @@ export const DigitalGradebookView: React.FC = () => {
             )}
           </div>
 
-          {/* Dynamic Data Grid / Mobile Cards (Requirement 3: Phone priority) */}
+          {/* Dynamic Data Grid / Mobile Cards */}
           <div className="bg-white dark:bg-[#111a2e] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-colors">
-            <div className="p-4 bg-slate-50/70 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-slate-500 dark:text-slate-400 gap-2">
+            <div className="p-4 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-slate-500 dark:text-slate-400 gap-2 font-['Noto_Sans_Ethiopic']">
               <span className="italic">{t('teacher.gradebook.autoCalcNote')}</span>
-              <span className="font-semibold text-navy-900 dark:text-slate-200">
-                ጠቅላላ የተመዘገቡ ተማሪዎች: {gradeRows.length}
+              <span className="font-semibold text-slate-900 dark:text-slate-200">
+                {isAmharic ? 'ጠቅላላ የተመዘገቡ ተማሪዎች:' : 'Total Enrolled Students:'}{' '}
+                <span className="font-mono font-bold text-slate-900 dark:text-white ml-1">{gradeRows.length}</span>
               </span>
             </div>
 
             {loadingStudents ? (
               <div className="py-20 text-center text-slate-400 font-medium flex flex-col items-center justify-center gap-3">
-                <Loader2 className="w-8 h-8 animate-spin text-gold-500" />
-                <span>የተማሪዎችን ውጤት መረጃ በመጫን ላይ...</span>
+                <Loader2 className="w-8 h-8 animate-spin text-[#d4af37]" />
+                <span className="font-['Noto_Sans_Ethiopic'] text-sm">
+                  {isAmharic ? 'የተማሪዎችን ውጤት መረጃ በመጫን ላይ...' : 'Loading gradebook data...'}
+                </span>
               </div>
             ) : gradeRows.length === 0 ? (
-              <div className="py-20 text-center text-slate-400 font-medium">
-                በዚህ ክፍል ውስጥ የተመዘገበ ተማሪ አልተገኘም (No students found enrolled).
+              <div className="py-16 text-center text-slate-400 font-medium text-xs sm:text-sm font-['Noto_Sans_Ethiopic']">
+                {isAmharic ? 'በዚህ ክፍል ውስጥ የተመዘገበ ተማሪ አልተገኘም' : 'No students found enrolled for this course.'}
               </div>
             ) : (
               <>
                 {/* Mobile Cards View (< 768px screens) */}
-                <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800 p-2 sm:p-4 space-y-4">
+                <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800 p-3 sm:p-4 space-y-4">
                   {gradeRows.map((row) => (
                     <div 
                       key={row.studentId}
-                      className={`p-4 rounded-2xl border transition-all ${
+                      className={`p-4 rounded-xl border transition-colors ${
                         row.isDirty 
                           ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800' 
                           : 'bg-white dark:bg-slate-900/40 border-slate-200 dark:border-slate-800'
@@ -284,15 +289,15 @@ export const DigitalGradebookView: React.FC = () => {
                     >
                       {/* Student Info Bar */}
                       <div className="flex items-center justify-between gap-2 mb-3">
-                        <div className="flex items-center gap-2">
-                          <div className="w-9 h-9 rounded-xl bg-navy-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-gold-500 font-bold shrink-0">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[#d4af37] shrink-0">
                             <User className="w-4 h-4" />
                           </div>
                           <div>
-                            <h4 className="font-bold text-sm text-navy-900 dark:text-white font-['Noto_Sans_Ethiopic']">
-                              {i18n.language === 'am' ? row.fullNameAmharic : row.fullName}
+                            <h4 className="font-bold text-sm text-slate-900 dark:text-white font-['Noto_Sans_Ethiopic']">
+                              {isAmharic ? row.fullNameAmharic : row.fullName}
                             </h4>
-                            <span className="text-[11px] font-mono font-semibold text-slate-400">
+                            <span className="text-[11px] font-mono font-medium text-slate-400">
                               {row.studentCode}
                             </span>
                           </div>
@@ -301,16 +306,19 @@ export const DigitalGradebookView: React.FC = () => {
                         {/* Status Badge */}
                         <div>
                           {row.passStatus === 'PASSED' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                              <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> አልፏል
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                              {isAmharic ? 'አልፏል' : 'Passed'}
                             </span>
                           ) : row.passStatus === 'FAILED' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800">
-                              <XCircle className="w-3 h-3 text-rose-600 dark:text-rose-400" /> ወድቋል
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800">
+                              <XCircle className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+                              {isAmharic ? 'ወድቋል' : 'Failed'}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                              <Clock className="w-3 h-3 text-slate-400" /> በመጠባበቅ ላይ
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                              <Clock className="w-3 h-3 text-slate-400" />
+                              {isAmharic ? 'በመጠባበቅ ላይ' : 'Pending'}
                             </span>
                           )}
                         </div>
@@ -319,8 +327,8 @@ export const DigitalGradebookView: React.FC = () => {
                       {/* Touch-Friendly Inputs Grid (min-h-[44px]) */}
                       <div className="grid grid-cols-2 gap-3 mt-3">
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
-                            የአጋማሽ ፈተና / Mid (40%)
+                          <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1 font-['Noto_Sans_Ethiopic']">
+                            {isAmharic ? 'አጋማሽ ፈተና (40%)' : 'Mid Exam (40%)'}
                           </label>
                           <input
                             type="number"
@@ -330,13 +338,13 @@ export const DigitalGradebookView: React.FC = () => {
                             value={row.midMark ?? ''}
                             onChange={(e) => handleMarkChange(row.studentId, 'midMark', e.target.value)}
                             placeholder="0 - 40"
-                            className="w-full min-h-[44px] px-3 text-center font-bold text-base text-navy-900 dark:text-white rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-gold-500/50 bg-white dark:bg-slate-900 shadow-inner"
+                            className="w-full min-h-[44px] px-3 text-center font-mono font-bold text-sm text-slate-900 dark:text-white rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#d4af37]/30 focus:border-[#d4af37] bg-white dark:bg-slate-900 transition-colors shadow-sm"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
-                            የማጠቃለያ / Final (60%)
+                          <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1 font-['Noto_Sans_Ethiopic']">
+                            {isAmharic ? 'የማጠቃለያ ፈተና (60%)' : 'Final Exam (60%)'}
                           </label>
                           <input
                             type="number"
@@ -346,20 +354,22 @@ export const DigitalGradebookView: React.FC = () => {
                             value={row.finalMark ?? ''}
                             onChange={(e) => handleMarkChange(row.studentId, 'finalMark', e.target.value)}
                             placeholder="0 - 60"
-                            className="w-full min-h-[44px] px-3 text-center font-bold text-base text-navy-900 dark:text-white rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-gold-500/50 bg-white dark:bg-slate-900 shadow-inner"
+                            className="w-full min-h-[44px] px-3 text-center font-mono font-bold text-sm text-slate-900 dark:text-white rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#d4af37]/30 focus:border-[#d4af37] bg-white dark:bg-slate-900 transition-colors shadow-sm"
                           />
                         </div>
                       </div>
 
                       {/* Total Score bar */}
                       <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                        <span className="text-slate-500 dark:text-slate-400 font-medium">ጠቅላላ ውጤት (Total Score):</span>
-                        <span className={`px-3 py-1 rounded-xl font-black text-sm ${
+                        <span className="text-slate-500 dark:text-slate-400 font-medium font-['Noto_Sans_Ethiopic']">
+                          {isAmharic ? 'ጠቅላላ ውጤት:' : 'Total Score:'}
+                        </span>
+                        <span className={`px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${
                           row.totalScore !== null
                             ? row.totalScore >= 50
                               ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                               : 'bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-400 border border-slate-200 dark:border-slate-700'
                         }`}>
                           {row.totalScore !== null ? `${row.totalScore}%` : '-'}
                         </span>
@@ -370,15 +380,15 @@ export const DigitalGradebookView: React.FC = () => {
 
                 {/* Desktop / Tablet Table View (>= 768px screens) */}
                 <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left text-sm min-w-[650px]">
-                    <thead className="bg-[#0f172a] text-slate-200 text-xs uppercase font-bold border-b border-navy-800">
+                  <table className="w-full text-left text-xs sm:text-sm min-w-[650px]">
+                    <thead className="bg-slate-50 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 text-xs font-semibold border-b border-slate-200 dark:border-slate-800">
                       <tr>
-                        <th className="px-5 py-3.5">{t('teacher.gradebook.colCode')}</th>
-                        <th className="px-5 py-3.5">{t('teacher.gradebook.colName')}</th>
-                        <th className="px-5 py-3.5 w-36 text-center">{t('teacher.gradebook.colMid')} (40%)</th>
-                        <th className="px-5 py-3.5 w-36 text-center">{t('teacher.gradebook.colFinal')} (60%)</th>
-                        <th className="px-5 py-3.5 w-36 text-center">{t('teacher.gradebook.colTotal')}</th>
-                        <th className="px-5 py-3.5 text-center">{t('teacher.gradebook.colStatus')}</th>
+                        <th className="px-4 py-3">{t('teacher.gradebook.colCode')}</th>
+                        <th className="px-4 py-3">{t('teacher.gradebook.colName')}</th>
+                        <th className="px-4 py-3 w-32 text-center">{t('teacher.gradebook.colMid')}</th>
+                        <th className="px-4 py-3 w-32 text-center">{t('teacher.gradebook.colFinal')}</th>
+                        <th className="px-4 py-3 w-32 text-center">{t('teacher.gradebook.colTotal')}</th>
+                        <th className="px-4 py-3 text-center">{t('teacher.gradebook.colStatus')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -386,24 +396,24 @@ export const DigitalGradebookView: React.FC = () => {
                         <tr 
                           key={row.studentId} 
                           className={`hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors ${
-                            row.isDirty ? 'bg-amber-50/30 dark:bg-amber-950/20' : ''
+                            row.isDirty ? 'bg-amber-50/40 dark:bg-amber-950/20' : ''
                           }`}
                         >
-                          <td className="px-5 py-4 font-mono font-bold text-navy-900 dark:text-gold-400 text-xs">
+                          <td className="px-4 py-3 font-mono font-bold text-xs text-slate-900 dark:text-slate-100">
                             {row.studentCode}
                           </td>
-                          <td className="px-5 py-4">
-                            <div className="font-bold text-navy-900 dark:text-white text-sm font-['Noto_Sans_Ethiopic']">
-                              {i18n.language === 'am' ? row.fullNameAmharic : row.fullName}
+                          <td className="px-4 py-3">
+                            <div className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm font-['Noto_Sans_Ethiopic']">
+                              {isAmharic ? row.fullNameAmharic : row.fullName}
                             </div>
-                            <div className="text-xs text-slate-400">
+                            <div className="text-[11px] text-slate-400">
                               {row.fullName}
                             </div>
                           </td>
 
                           {/* Editable Mid Mark Input (0-40) */}
-                          <td className="px-5 py-4 text-center">
-                            <div className="relative inline-block w-28">
+                          <td className="px-4 py-3 text-center">
+                            <div className="relative inline-block w-24">
                               <input
                                 type="number"
                                 min="0"
@@ -412,14 +422,14 @@ export const DigitalGradebookView: React.FC = () => {
                                 value={row.midMark ?? ''}
                                 onChange={(e) => handleMarkChange(row.studentId, 'midMark', e.target.value)}
                                 placeholder="0-40"
-                                className="w-full min-h-[44px] px-3 py-1.5 text-center font-bold text-navy-900 dark:text-white rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-gold-500/50 bg-white dark:bg-slate-900 shadow-inner"
+                                className="w-full min-h-[38px] px-2 py-1 text-center font-mono font-bold text-slate-900 dark:text-white rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#d4af37]/30 focus:border-[#d4af37] bg-white dark:bg-slate-900 shadow-sm transition-colors text-xs sm:text-sm"
                               />
                             </div>
                           </td>
 
                           {/* Editable Final Mark Input (0-60) */}
-                          <td className="px-5 py-4 text-center">
-                            <div className="relative inline-block w-28">
+                          <td className="px-4 py-3 text-center">
+                            <div className="relative inline-block w-24">
                               <input
                                 type="number"
                                 min="0"
@@ -428,14 +438,14 @@ export const DigitalGradebookView: React.FC = () => {
                                 value={row.finalMark ?? ''}
                                 onChange={(e) => handleMarkChange(row.studentId, 'finalMark', e.target.value)}
                                 placeholder="0-60"
-                                className="w-full min-h-[44px] px-3 py-1.5 text-center font-bold text-navy-900 dark:text-white rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-gold-500/50 bg-white dark:bg-slate-900 shadow-inner"
+                                className="w-full min-h-[38px] px-2 py-1 text-center font-mono font-bold text-slate-900 dark:text-white rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#d4af37]/30 focus:border-[#d4af37] bg-white dark:bg-slate-900 shadow-sm transition-colors text-xs sm:text-sm"
                               />
                             </div>
                           </td>
 
                           {/* Dynamic Total Score Column */}
-                          <td className="px-5 py-4 text-center">
-                            <span className={`inline-block px-3 py-1.5 rounded-xl font-extrabold text-sm shadow-sm ${
+                          <td className="px-4 py-3 text-center">
+                            <span className={`inline-block px-2.5 py-1 rounded-lg font-mono font-bold text-xs sm:text-sm shadow-sm ${
                               row.totalScore !== null
                                 ? row.totalScore >= 50
                                   ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
@@ -447,18 +457,21 @@ export const DigitalGradebookView: React.FC = () => {
                           </td>
 
                           {/* Dynamic Status Badge */}
-                          <td className="px-5 py-4 text-center">
+                          <td className="px-4 py-3 text-center">
                             {row.passStatus === 'PASSED' ? (
-                              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> አልፏል (Passed)
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                {isAmharic ? 'አልፏል' : 'Passed'}
                               </span>
                             ) : row.passStatus === 'FAILED' ? (
-                              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800">
-                                <XCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" /> ወድቋል (Failed)
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800">
+                                <XCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                                {isAmharic ? 'ወድቋል' : 'Failed'}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                                <Clock className="w-3.5 h-3.5 text-slate-400" /> በመጠባበቅ ላይ
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                                <Clock className="w-3.5 h-3.5 text-slate-400" />
+                                {isAmharic ? 'በመጠባበቅ ላይ' : 'Pending'}
                               </span>
                             )}
                           </td>
@@ -471,17 +484,17 @@ export const DigitalGradebookView: React.FC = () => {
             )}
           </div>
 
-          {/* Sticky Bottom Bar for Mobile Save (Requirement 3 & 6) */}
+          {/* Sticky Bottom Bar for Mobile Save */}
           <div className="sm:hidden fixed bottom-4 left-4 right-4 z-40">
             <button
               onClick={handleSaveAll}
               disabled={saving || loadingStudents || gradeRows.length === 0}
-              className="w-full py-3.5 px-4 rounded-2xl bg-[#0f172a] text-gold-400 font-extrabold text-sm shadow-2xl border-2 border-gold-500/60 flex items-center justify-center gap-2 active:scale-95 transition-all"
+              className="w-full py-3 px-4 rounded-xl bg-slate-900 dark:bg-[#101726] text-white dark:text-[#d4af37] font-semibold text-xs sm:text-sm shadow-lg border border-slate-700 dark:border-slate-800 flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
             >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin text-gold-400" /> : <Save className="w-4 h-4 text-gold-400" />}
-              <span>{saving ? 'በመመዝገብ ላይ...' : 'ሁሉንም ውጤቶች መዝግብ (Save All Grades)'}</span>
+              {saving ? <Loader2 className="w-4 h-4 animate-spin text-white dark:text-[#d4af37]" /> : <Save className="w-4 h-4 text-[#d4af37]" />}
+              <span>{saving ? (isAmharic ? 'በመመዝገብ ላይ...' : 'Saving...') : (isAmharic ? 'ሁሉንም ውጤቶች መዝግብ' : 'Save All Grades')}</span>
               {dirtyCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-xs bg-gold-400 text-navy-950 font-black">
+                <span className="px-2 py-0.5 rounded-full text-[11px] bg-[#d4af37] text-slate-900 font-bold">
                   {dirtyCount}
                 </span>
               )}

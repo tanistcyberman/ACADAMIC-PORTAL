@@ -42,8 +42,8 @@ export const App: React.FC = () => {
               <Routes>
                 <Route path="/" element={<RootRedirect />} />
                 <Route path="/login" element={<LoginView />} />
-                <Route path="/register" element={<RegisterView />} />
-                <Route path="/signup" element={<RegisterView />} />
+                <Route path="/register" element={<Navigate to="/login" replace />} />
+                <Route path="/signup" element={<Navigate to="/login" replace />} />
 
                 {/* Admin Protected Views */}
                 <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>

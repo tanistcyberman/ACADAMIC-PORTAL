@@ -22,6 +22,9 @@ export async function bootstrap() {
   const uploadDir = configuration.uploadDir;
   app.use('/uploads', express.static(uploadDir));
 
+  // Initialize Nest lifecycle hooks (connects DatabaseService & verifies schema) before seeding
+  await app.init();
+
   // Run seed check
   const dbService = app.get(DatabaseService);
   try {

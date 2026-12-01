@@ -1,5 +1,9 @@
 import { StudentRepositoryPort } from '../ports/out/StudentRepositoryPort';
+import { UserRepositoryPort } from '../ports/out/UserRepositoryPort';
 import { Student } from '../../domain/entities/Student';
+import { User } from '../../domain/entities/User';
+import { normalizeEthiopianPhone } from '../../domain/utils/phone';
+import * as bcrypt from 'bcryptjs';
 
 export interface CSVStudentRow {
   fullName: string;
@@ -25,7 +29,10 @@ export interface CSVPreviewResult {
 }
 
 export class ImportStudentsUseCase {
-  constructor(private readonly studentRepo: StudentRepositoryPort) {}
+  constructor(
+    private readonly studentRepo: StudentRepositoryPort,
+    private readonly userRepo?: UserRepositoryPort
+  ) {}
 
   public validateCsvRow(row: any, rowNumber: number): RowValidationResult {
     const errors: string[] = [];
@@ -49,7 +56,8 @@ export class ImportStudentsUseCase {
     const rawGender = (row.gender || row['ጾታ'] || row['Gender'] || '').toString().trim().toUpperCase();
     const gender: 'M' | 'F' = (rawGender === 'F' || rawGender === 'ሴ' || rawGender === 'FEMALE') ? 'F' : 'M';
     const section = (row.section || row['Section'] || row['ክፍል ክፍል'] || '1').toString().trim();
-    const phoneNumber = (row.phoneNumber || row['ስልክ ቁጥር'] || row['Phone Number'] || row['phone'] || '').toString().trim();
+    const rawPhoneNumber = (row.phoneNumber || row['ስልክ ቁጥር'] || row['Phone Number'] || row['phone'] || '').toString().trim();
+    const normalizedPhone = normalizeEthiopianPhone(rawPhoneNumber) || rawPhoneNumber;
 
     if (!fullName && !fullNameAmharic) {
       errors.push('Student Name is required / የተማሪ ስም ያስፈልጋል');
@@ -65,7 +73,7 @@ export class ImportStudentsUseCase {
       gradeLevel: isNaN(gradeLevel) ? 4 : gradeLevel,
       gender,
       section: section || '1',
-      phoneNumber: phoneNumber || undefined
+      phoneNumber: normalizedPhone || undefined
     };
 
     return {
@@ -119,6 +127,7 @@ export class ImportStudentsUseCase {
     const studentsToSave: Student[] = validRows.map(row => {
       const id = `stu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
       const studentCode = this.generateStudentCode(row.gradeLevel, existingCodes);
+      const normalizedPhone = normalizeEthiopianPhone(row.phoneNumber) || row.phoneNumber;
 
       return new Student(
         id,
@@ -130,11 +139,54 @@ export class ImportStudentsUseCase {
         row.section || '1',
         'ACTIVE',
         new Date(),
-        row.phoneNumber || undefined
+        normalizedPhone || undefined
       );
     });
 
-    return await this.studentRepo.saveMany(studentsToSave);
+    const savedStudents = await this.studentRepo.saveMany(studentsToSave);
+
+    // Auto-create student login accounts if userRepo is provided
+    if (this.userRepo) {
+      const createdPhonesInBatch = new Set<string>();
+
+      for (const student of savedStudents) {
+        const phone = student.phoneNumber ? normalizeEthiopianPhone(student.phoneNumber) : '';
+        if (!phone) continue;
+
+        // Skip if already handled in this CSV batch
+        if (createdPhonesInBatch.has(phone)) continue;
+        createdPhonesInBatch.add(phone);
+
+        try {
+          // Skip duplicate phone numbers cleanly instead of failing
+          const existingUser = await this.userRepo.findByUsername(phone);
+          if (existingUser) {
+            continue;
+          }
+
+          // Initial password is the same normalized phone number
+          const passwordHash = await bcrypt.hash(phone, 10);
+          const user = new User(
+            `usr_stu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+            phone, // Username is normalized phone
+            '',
+            passwordHash,
+            'STUDENT',
+            student.fullName,
+            student.fullNameAmharic || student.fullName,
+            student.id,
+            new Date(),
+            phone
+          );
+
+          await this.userRepo.save(user);
+        } catch (err) {
+          console.warn(`[ImportStudentsUseCase] Skipping user creation for phone ${phone}:`, err);
+        }
+      }
+    }
+
+    return savedStudents;
   }
 
   private parseCsvLine(line: string): string[] {

@@ -22,13 +22,15 @@ import {
   Moon,
   ChevronDown,
   Shield,
-  Mail,
   Phone,
-  Hash
+  Hash,
+  KeyRound
 } from 'lucide-react';
+import { ChangePasswordModal } from './ChangePasswordModal';
 
 export const Header: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const isAmharic = i18n.language === 'am';
   const { user, role, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
@@ -36,6 +38,7 @@ export const Header: React.FC = () => {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
 
   // Close popovers on location change
   useEffect(() => {
@@ -117,15 +120,15 @@ export const Header: React.FC = () => {
                     e.stopPropagation();
                     setProfileOpen(prev => !prev);
                   }}
-                  className="flex items-center gap-1.5 p-1 sm:p-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border-2 border-gold-500/80 hover:border-gold-400 transition-all active:scale-95 shadow-md group"
+                  className="flex items-center gap-1.5 p-1 sm:p-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-gold-500/80 hover:border-gold-400 transition-colors shadow-sm group"
                   aria-expanded={profileOpen}
                   aria-label="User Profile Menu"
-                  title="የተጠቃሚ መረጃ (User Profile)"
+                  title={isAmharic ? 'የተጠቃሚ መረጃ' : 'User Profile'}
                 >
-                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-navy-800 to-navy-950 flex items-center justify-center text-gold-400 font-bold shrink-0">
-                    <User className="w-4 h-4 sm:w-5 sm:h-5 group-hover:scale-110 transition-transform" />
+                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-navy-900 flex items-center justify-center text-gold-400 font-bold shrink-0">
+                    <User className="w-4 h-4 sm:w-5 sm:h-5" />
                   </div>
-                  <ChevronDown className={`w-3.5 h-3.5 text-gold-400 mr-1 transition-transform duration-200 ${profileOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown className={`w-3.5 h-3.5 text-gold-400 mr-1 transition-transform duration-150 ${profileOpen ? 'rotate-180' : ''}`} />
                 </button>
 
                 {/* Backdrop to close popover when clicked outside */}
@@ -136,81 +139,96 @@ export const Header: React.FC = () => {
                   />
                 )}
 
-                {/* Profile Popover: Displays Name, Role (Roll), Details, and Logout Button */}
+                {/* Profile Popover: Displays Name, Role, Details, and Actions */}
                 {profileOpen && (
                   <div 
-                    className="absolute right-0 top-full mt-2 w-72 sm:w-80 rounded-3xl bg-[#0f172a] border-2 border-gold-500/80 shadow-2xl p-5 z-50 text-slate-100 animate-in fade-in slide-in-from-top-2 duration-150"
+                    className="absolute right-0 top-full mt-2 w-72 sm:w-80 rounded-2xl bg-white dark:bg-[#101726] border border-slate-200 dark:border-slate-800 shadow-xl p-5 z-50 text-slate-800 dark:text-slate-100 animate-in fade-in duration-150"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    {/* Header: Avatar, Full Name, and Roll (Role) */}
-                    <div className="flex items-center gap-3 pb-4 border-b border-slate-700/80">
-                      <div className="w-12 h-12 rounded-full bg-gradient-to-br from-navy-800 to-navy-950 border-2 border-gold-500 flex items-center justify-center text-gold-400 shadow-md shrink-0">
-                        <User className="w-6 h-6" />
+                    {/* Header: Avatar, Full Name, and Role */}
+                    <div className="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+                      <div className="w-11 h-11 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[#d4af37] shadow-sm shrink-0">
+                        <User className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
-                        <h4 className="font-extrabold text-sm sm:text-base text-white truncate font-['Noto_Sans_Ethiopic']">
+                        <h4 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate font-['Noto_Sans_Ethiopic']">
                           {user.fullNameAmharic || user.fullName}
                         </h4>
-                        <p className="text-xs text-slate-300 truncate">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                           {user.fullName}
                         </p>
-                        <span className="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-gold-500/20 text-gold-300 border border-gold-500/40">
-                          <Shield className="w-3 h-3 text-gold-400" />
-                          {roleLabelAmharic} ({roleLabelEnglish})
+                        <span className="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                          <Shield className="w-3 h-3 text-[#d4af37]" />
+                          {isAmharic ? roleLabelAmharic : roleLabelEnglish}
                         </span>
                       </div>
                     </div>
 
                     {/* Account Details */}
-                    <div className="py-3.5 space-y-2.5 text-xs border-b border-slate-700/80">
-                      <div className="flex items-center justify-between text-slate-300">
-                        <span className="flex items-center gap-1.5 text-slate-400">
-                          <Hash className="w-3.5 h-3.5 text-gold-400" /> የተጠቃሚ ስም (Username):
+                    <div className="py-3.5 space-y-2 text-xs border-b border-slate-100 dark:border-slate-800">
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                          <Hash className="w-3.5 h-3.5 text-[#d4af37]" /> {isAmharic ? 'የተጠቃሚ ስም:' : 'Username:'}
                         </span>
-                        <span className="font-mono font-bold text-slate-100">{user.username}</span>
+                        <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">{user.username}</span>
                       </div>
 
                       {user.studentId && (
-                        <div className="flex items-center justify-between text-slate-300">
-                          <span className="flex items-center gap-1.5 text-slate-400">
-                            <GraduationCap className="w-3.5 h-3.5 text-gold-400" /> የተማሪ መለያ (Student Code):
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                            <GraduationCap className="w-3.5 h-3.5 text-[#d4af37]" /> {isAmharic ? 'የተማሪ መለያ:' : 'Student Code:'}
                           </span>
-                          <span className="font-mono font-bold text-gold-400">{user.studentId}</span>
+                          <span className="font-mono font-semibold text-[#d4af37]">{user.studentId}</span>
                         </div>
                       )}
 
-                      {(user.phoneNumber || user.email) && (
-                        <div className="flex items-center justify-between text-slate-300">
-                          <span className="flex items-center gap-1.5 text-slate-400">
-                            <Phone className="w-3.5 h-3.5 text-gold-400" /> ስልክ ቁጥር (Phone):
+                      {user.phoneNumber && (
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                            <Phone className="w-3.5 h-3.5 text-[#d4af37]" /> {isAmharic ? 'ስልክ ቁጥር:' : 'Phone:'}
                           </span>
-                          <span className="font-mono font-bold text-slate-200">{user.phoneNumber || user.email}</span>
+                          <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{user.phoneNumber}</span>
                         </div>
                       )}
                     </div>
 
-                    {/* Actions: Theme Switcher & Logout Button */}
-                    <div className="pt-3.5 space-y-2.5">
+                    {/* Actions: Theme Switcher, Change Password & Logout Button */}
+                    <div className="pt-3.5 space-y-2">
                       <button
                         type="button"
                         onClick={toggleTheme}
-                        className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition-colors border border-slate-700"
+                        className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/80 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors border border-slate-200 dark:border-slate-700"
                       >
                         <span className="flex items-center gap-2">
-                          {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-gold-400" />}
-                          ቀለም (Theme)
+                          {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-slate-600 dark:text-slate-400" />}
+                          {isAmharic ? 'ቀለም' : 'Theme'}
                         </span>
-                        <span className="text-[11px] text-gold-400 font-bold uppercase">{theme === 'dark' ? 'ቀን / Light' : 'ማታ / Dark'}</span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">{theme === 'dark' ? 'Light' : 'Dark'}</span>
                       </button>
 
-                      {/* Prominent Logout Button Inside Profile Popover */}
+                      {/* Change Password Button */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileOpen(false);
+                          setChangePasswordOpen(true);
+                        }}
+                        className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/80 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors border border-slate-200 dark:border-slate-700 font-['Noto_Sans_Ethiopic']"
+                      >
+                        <span className="flex items-center gap-2">
+                          <KeyRound className="w-4 h-4 text-[#d4af37]" />
+                          <span>{isAmharic ? 'የይለፍ ቃል ቀይር' : 'Change Password'}</span>
+                        </span>
+                      </button>
+
+                      {/* Logout Button */}
                       <button
                         type="button"
                         onClick={handleLogout}
-                        className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-red-950/70 hover:bg-red-900 text-red-200 border border-red-500/40 text-xs font-extrabold transition-all active:scale-95 shadow-md"
+                        className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 text-xs font-semibold transition-colors shadow-sm"
                       >
-                        <LogOut className="w-4 h-4 text-red-400" />
-                        <span>ውጣ (Logout)</span>
+                        <LogOut className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                        <span>{isAmharic ? 'ውጣ' : 'Logout'}</span>
                       </button>
                     </div>
                   </div>
@@ -458,6 +476,20 @@ export const Header: React.FC = () => {
                 </Link>
               </>
             )}
+
+            <div className="pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setChangePasswordOpen(true);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 transition-colors font-['Noto_Sans_Ethiopic']"
+              >
+                <KeyRound className="w-4 h-4 text-gold-400" />
+                <span>{isAmharic ? 'የይለፍ ቃል ቀይር' : 'Change Password'}</span>
+              </button>
+            </div>
           </nav>
         )}
 
@@ -586,6 +618,12 @@ export const Header: React.FC = () => {
           </nav>
         )}
       </div>
+
+      {/* Change Password Modal */}
+      <ChangePasswordModal
+        isOpen={changePasswordOpen}
+        onClose={() => setChangePasswordOpen(false)}
+      />
     </header>
   );
 };

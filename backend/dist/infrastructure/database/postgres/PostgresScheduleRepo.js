@@ -18,10 +18,6 @@ let PostgresScheduleRepo = class PostgresScheduleRepo {
         this.db = db;
     }
     async findById(id) {
-        if (!this.db.getIsConnected()) {
-            const mem = this.db.getMemoryStore().schedules.find(s => s.id === id);
-            return mem ? this.mapRow(mem) : null;
-        }
         const res = await this.db.query(`SELECT s.*, c.name as course_name, c.name_amharic as course_name_amharic
        FROM schedules s
        LEFT JOIN courses c ON s.course_id = c.id
@@ -29,21 +25,11 @@ let PostgresScheduleRepo = class PostgresScheduleRepo {
         return res.rows.length > 0 ? this.mapRow(res.rows[0]) : null;
     }
     async findByGrade(gradeLevel) {
-        if (!this.db.getIsConnected()) {
-            return this.db.getMemoryStore().schedules
-                .filter(s => s.grade_level === gradeLevel)
-                .map(s => this.mapRow(s));
-        }
         const res = await this.db.query(`SELECT s.*, c.name as course_name, c.name_amharic as course_name_amharic
        FROM schedules s
        LEFT JOIN courses c ON s.course_id = c.id
        WHERE s.grade_level = $1
        ORDER BY s.start_date ASC`, [gradeLevel]);
-        if (res.rows.length === 0 && !this.db.getIsConnected()) {
-            return this.db.getMemoryStore().schedules
-                .filter(s => s.grade_level === gradeLevel)
-                .map(s => this.mapRow(s));
-        }
         return res.rows.map(r => this.mapRow(r));
     }
     async findByCourse(courseId) {
@@ -51,20 +37,13 @@ let PostgresScheduleRepo = class PostgresScheduleRepo {
        FROM schedules s
        LEFT JOIN courses c ON s.course_id = c.id
        WHERE s.course_id = $1`, [courseId]);
-        if (res.rows.length === 0) {
-            const mem = this.db.getMemoryStore().schedules.find(s => s.course_id === courseId);
-            return mem ? this.mapRow(mem) : null;
-        }
-        return this.mapRow(res.rows[0]);
+        return res.rows.length > 0 ? this.mapRow(res.rows[0]) : null;
     }
     async findAll() {
         const res = await this.db.query(`SELECT s.*, c.name as course_name, c.name_amharic as course_name_amharic
        FROM schedules s
        LEFT JOIN courses c ON s.course_id = c.id
        ORDER BY s.grade_level ASC, s.start_date ASC`);
-        if (res.rows.length === 0 && !this.db.getIsConnected()) {
-            return this.db.getMemoryStore().schedules.map(s => this.mapRow(s));
-        }
         return res.rows.map(r => this.mapRow(r));
     }
     async save(schedule) {
@@ -99,32 +78,6 @@ let PostgresScheduleRepo = class PostgresScheduleRepo {
             schedule.midExamDateEthiopic,
             schedule.finalExamDateEthiopic
         ]);
-        const memList = this.db.getMemoryStore().schedules;
-        const idx = memList.findIndex(s => s.id === schedule.id);
-        const row = {
-            id: schedule.id,
-            course_id: schedule.courseId,
-            grade_level: schedule.gradeLevel,
-            academic_year: schedule.academicYear,
-            semester: schedule.semester,
-            start_date: schedule.startDate,
-            mid_exam_date: schedule.midExamDate,
-            final_exam_date: schedule.finalExamDate,
-            course_name: schedule.courseName,
-            course_name_amharic: schedule.courseNameAmharic,
-            duration: schedule.duration,
-            start_date_ethiopic: schedule.startDateEthiopic,
-            startDateEthiopic: schedule.startDateEthiopic,
-            mid_exam_date_ethiopic: schedule.midExamDateEthiopic,
-            midExamDateEthiopic: schedule.midExamDateEthiopic,
-            final_exam_date_ethiopic: schedule.finalExamDateEthiopic,
-            finalExamDateEthiopic: schedule.finalExamDateEthiopic,
-            created_at: schedule.createdAt
-        };
-        if (idx >= 0)
-            memList[idx] = row;
-        else
-            memList.push(row);
         return schedule;
     }
     mapRow(row) {

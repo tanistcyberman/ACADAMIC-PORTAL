@@ -77,8 +77,7 @@ export class AdminController {
       username: t.username,
       fullName: t.fullName,
       fullNameAmharic: t.fullNameAmharic,
-      phoneNumber: t.phoneNumber || '',
-      email: t.email
+      phoneNumber: t.phoneNumber || ''
     }));
   }
 
@@ -90,7 +89,6 @@ export class AdminController {
       fullName: string;
       fullNameAmharic: string;
       phoneNumber: string;
-      email?: string;
       password: string;
       courseIds?: string[];
     }
@@ -107,16 +105,15 @@ export class AdminController {
 
     const passwordHash = await bcrypt.hash(dto.password.trim(), 10);
     const teacherId = `usr_teacher_${Date.now()}`;
-    const generatedEmail = dto.email?.trim() || `${cleanUsername}@portal.local`;
     const teacher = new User(
       teacherId,
       cleanUsername,
-      generatedEmail,
+      '',
       passwordHash,
       'TEACHER',
       dto.fullName.trim(),
       (dto.fullNameAmharic || dto.fullName).trim(),
-      null,
+      undefined,
       new Date(),
       cleanPhone
     );
@@ -137,7 +134,6 @@ export class AdminController {
         fullName: teacher.fullName,
         fullNameAmharic: teacher.fullNameAmharic,
         phoneNumber: teacher.phoneNumber,
-        email: teacher.email,
         role: teacher.role,
       },
       assignedCourseIds: dto.courseIds || []
@@ -170,6 +166,37 @@ export class AdminController {
       return await this.studentRepo.findByGrade(parseInt(grade, 10));
     }
     return await this.studentRepo.findAll();
+  }
+
+  @Post('students')
+  async createStudent(
+    @Body() dto: {
+      fullName: string;
+      fullNameAmharic?: string;
+      gradeLevel: number;
+      gender: 'M' | 'F';
+      phoneNumber?: string;
+      section?: string;
+    }
+  ) {
+    if (!dto.fullName || !dto.fullName.trim()) {
+      throw new BadRequestException('የተማሪው ሙሉ ስም ያስፈልጋል (Student full name is required)');
+    }
+    const gradeLevel = Number(dto.gradeLevel);
+    if (isNaN(gradeLevel) || gradeLevel < 4 || gradeLevel > 10) {
+      throw new BadRequestException('ክፍል ከ 4 እስከ 10 መሆን አለበት (Grade level must be between 4 and 10)');
+    }
+    const saved = await this.importStudentsUseCase.commitImport([
+      {
+        fullName: dto.fullName.trim(),
+        fullNameAmharic: (dto.fullNameAmharic || dto.fullName).trim(),
+        gradeLevel,
+        gender: dto.gender === 'F' ? 'F' : 'M',
+        section: dto.section?.trim() || '1',
+        phoneNumber: dto.phoneNumber?.trim() || undefined,
+      },
+    ]);
+    return { success: true, student: saved[0] };
   }
 
   // Student CSV Import
