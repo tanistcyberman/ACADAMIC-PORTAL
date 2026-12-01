@@ -21,6 +21,17 @@ export interface CSVPreviewResult {
     invalidRowsCount: number;
     rows: RowValidationResult[];
 }
+export declare class DuplicatePhoneError extends Error {
+    constructor(message: string);
+}
+export interface RegisterSingleStudentDto {
+    fullName: string;
+    fullNameAmharic: string;
+    gradeLevel: number;
+    gender: 'M' | 'F';
+    phoneNumber: string;
+    section?: string;
+}
 export declare class ImportStudentsUseCase {
     private readonly studentRepo;
     private readonly userRepo?;
@@ -28,6 +39,8 @@ export declare class ImportStudentsUseCase {
     validateCsvRow(row: any, rowNumber: number): RowValidationResult;
     previewCsv(csvContent: string): Promise<CSVPreviewResult>;
     commitImport(validRows: CSVStudentRow[]): Promise<Student[]>;
+    registerSingleStudent(dto: RegisterSingleStudentDto): Promise<Student>;
+    private createStudentUserAccount;
     private parseCsvLine;
     private generateStudentCode;
 }

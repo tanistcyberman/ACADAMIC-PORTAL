@@ -53,15 +53,9 @@ export declare class AdminController {
         course: import("../../../domain/entities/Course").Course;
     }>;
     getStudents(grade?: string): Promise<import("../../../domain/entities/Student").Student[]>;
-    createStudent(dto: {
-        fullName: string;
-        fullNameAmharic?: string;
-        gradeLevel: number;
-        gender: 'M' | 'F';
-        phoneNumber?: string;
-        section?: string;
-    }): Promise<{
+    createStudent(dto: Record<string, any>): Promise<{
         success: boolean;
+        message: string;
         student: import("../../../domain/entities/Student").Student;
     }>;
     previewCsv(file?: Express.Multer.File, csvText?: string): Promise<import("../../../application/use-cases/ImportStudentsUseCase").CSVPreviewResult>;

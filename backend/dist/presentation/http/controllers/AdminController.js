@@ -116,24 +116,58 @@ let AdminController = class AdminController {
         return await this.studentRepo.findAll();
     }
     async createStudent(dto) {
-        if (!dto.fullName || !dto.fullName.trim()) {
+        const rawFullNameEn = (dto?.fullNameEn ??
+            dto?.full_name_en ??
+            dto?.fullName ??
+            dto?.full_name ??
+            '').toString().trim();
+        const rawFullNameAm = (dto?.fullNameAm ??
+            dto?.full_name_am ??
+            dto?.fullNameAmharic ??
+            dto?.full_name_amharic ??
+            '').toString().trim();
+        const fullNameEn = rawFullNameEn || rawFullNameAm;
+        const fullNameAm = rawFullNameAm || rawFullNameEn;
+        if (!fullNameEn && !fullNameAm) {
             throw new common_1.BadRequestException('የተማሪው ሙሉ ስም ያስፈልጋል (Student full name is required)');
         }
-        const gradeLevel = Number(dto.gradeLevel);
+        const gradeLevel = Number(dto?.gradeLevel ?? dto?.grade_level);
         if (isNaN(gradeLevel) || gradeLevel < 4 || gradeLevel > 10) {
             throw new common_1.BadRequestException('ክፍል ከ 4 እስከ 10 መሆን አለበት (Grade level must be between 4 and 10)');
         }
-        const saved = await this.importStudentsUseCase.commitImport([
-            {
-                fullName: dto.fullName.trim(),
-                fullNameAmharic: (dto.fullNameAmharic || dto.fullName).trim(),
+        const rawGender = (dto?.gender ?? '').toString().trim().toUpperCase();
+        const gender = rawGender === 'F' || rawGender === 'FEMALE' || rawGender === 'ሴ' || rawGender === 'ሴት'
+            ? 'F'
+            : 'M';
+        const rawPhoneNumber = (dto?.phoneNumber ??
+            dto?.phone_number ??
+            dto?.phone ??
+            '').toString().trim();
+        if (!rawPhoneNumber) {
+            throw new common_1.BadRequestException('የተማሪው ስልክ ቁጥር ያስፈልጋል (Student phone number is required)');
+        }
+        const section = (dto?.section ?? '1').toString().trim() || '1';
+        try {
+            const student = await this.importStudentsUseCase.registerSingleStudent({
+                fullName: fullNameEn,
+                fullNameAmharic: fullNameAm,
                 gradeLevel,
-                gender: dto.gender === 'F' ? 'F' : 'M',
-                section: dto.section?.trim() || '1',
-                phoneNumber: dto.phoneNumber?.trim() || undefined,
-            },
-        ]);
-        return { success: true, student: saved[0] };
+                gender,
+                phoneNumber: rawPhoneNumber,
+                section,
+            });
+            return {
+                success: true,
+                message: 'ተማሪው በተሳካ ሁኔታ ተመዝግቧል',
+                student,
+            };
+        }
+        catch (err) {
+            if (err instanceof ImportStudentsUseCase_1.DuplicatePhoneError || err?.name === 'DuplicatePhoneError') {
+                throw new common_1.ConflictException(err.message);
+            }
+            throw new common_1.BadRequestException(err?.message || 'ተማሪውን መመዝገብ አልተቻለም');
+        }
     }
     async previewCsv(file, csvText) {
         let content = csvText;

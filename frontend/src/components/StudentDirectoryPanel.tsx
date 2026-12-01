@@ -69,8 +69,12 @@ export const StudentDirectoryPanel: React.FC<StudentDirectoryPanelProps> = ({ re
 
   const handleCreateStudent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim()) {
+    if (!fullName.trim() && !fullNameAmharic.trim()) {
       setCreateError(isAmharic ? 'እባክዎ የተማሪውን ሙሉ ስም ያስገቡ' : 'Student full name is required');
+      return;
+    }
+    if (!phoneNumber.trim()) {
+      setCreateError(isAmharic ? 'እባክዎ የተማሪውን ስልክ ቁጥር ያስገቡ' : 'Student phone number is required');
       return;
     }
 
@@ -78,11 +82,11 @@ export const StudentDirectoryPanel: React.FC<StudentDirectoryPanelProps> = ({ re
     setCreateError(null);
     try {
       await adminApi.createStudent({
-        fullName: fullName.trim(),
-        fullNameAmharic: fullNameAmharic.trim() || fullName.trim(),
+        fullName: (fullName.trim() || fullNameAmharic.trim()),
+        fullNameAmharic: (fullNameAmharic.trim() || fullName.trim()),
         gradeLevel,
         gender,
-        phoneNumber: phoneNumber.trim() || undefined,
+        phoneNumber: phoneNumber.trim(),
       });
       setShowAddModal(false);
       setFullName('');
@@ -497,8 +501,14 @@ export const StudentDirectoryPanel: React.FC<StudentDirectoryPanelProps> = ({ re
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   placeholder="0911000101"
+                  required
                   className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37]"
                 />
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 font-['Noto_Sans_Ethiopic']">
+                  {isAmharic
+                    ? 'ይህ ስልክ ቁጥር የተማሪው መግቢያ እና የመጀመሪያ የይለፍ ቃል ሆኖ ያገለግላል።'
+                    : 'Used as the student login username and initial password.'}
+                </p>
               </div>
 
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">

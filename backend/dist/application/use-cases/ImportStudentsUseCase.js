@@ -1,10 +1,17 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ImportStudentsUseCase = void 0;
+exports.ImportStudentsUseCase = exports.DuplicatePhoneError = void 0;
 const Student_1 = require("../../domain/entities/Student");
 const User_1 = require("../../domain/entities/User");
 const phone_1 = require("../../domain/utils/phone");
 const bcrypt = require("bcryptjs");
+class DuplicatePhoneError extends Error {
+    constructor(message) {
+        super(message);
+        this.name = 'DuplicatePhoneError';
+    }
+}
+exports.DuplicatePhoneError = DuplicatePhoneError;
 class ImportStudentsUseCase {
     constructor(studentRepo, userRepo) {
         this.studentRepo = studentRepo;
@@ -103,9 +110,7 @@ class ImportStudentsUseCase {
                     if (existingUser) {
                         continue;
                     }
-                    const passwordHash = await bcrypt.hash(phone, 10);
-                    const user = new User_1.User(`usr_stu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`, phone, '', passwordHash, 'STUDENT', student.fullName, student.fullNameAmharic || student.fullName, student.id, new Date(), phone);
-                    await this.userRepo.save(user);
+                    await this.createStudentUserAccount(student, phone);
                 }
                 catch (err) {
                     console.warn(`[ImportStudentsUseCase] Skipping user creation for phone ${phone}:`, err);
@@ -113,6 +118,39 @@ class ImportStudentsUseCase {
             }
         }
         return savedStudents;
+    }
+    async registerSingleStudent(dto) {
+        const normalizedPhone = (0, phone_1.normalizeEthiopianPhone)(dto.phoneNumber);
+        if (!normalizedPhone || !/^0[79]\d{8}$/.test(normalizedPhone)) {
+            throw new Error('ትክክለኛ የኢትዮጵያ ስልክ ቁጥር ያስገቡ (ለምሳሌ፡ 0911223344)');
+        }
+        if (this.userRepo) {
+            const existingUser = await this.userRepo.findByUsername(normalizedPhone);
+            if (existingUser) {
+                throw new DuplicatePhoneError('በዚህ ስልክ ቁጥር የተመዘገበ ተጠቃሚ ቀድሞ አለ (A user with this phone number already exists)');
+            }
+        }
+        const existingStudentByPhone = await this.studentRepo.findByPhone(normalizedPhone);
+        if (existingStudentByPhone) {
+            throw new DuplicatePhoneError('በዚህ ስልክ ቁጥር የተመዘገበ ተማሪ ቀድሞ አለ (A student with this phone number already exists)');
+        }
+        const existingStudents = await this.studentRepo.findAll();
+        const existingCodes = new Set(existingStudents.map(student => student.studentCode));
+        const studentCode = this.generateStudentCode(dto.gradeLevel, existingCodes);
+        const id = `stu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+        const student = new Student_1.Student(id, studentCode, dto.fullName.trim(), dto.fullNameAmharic.trim(), dto.gradeLevel, dto.gender, dto.section?.trim() || '1', 'ACTIVE', new Date(), normalizedPhone);
+        if (this.userRepo) {
+            await this.createStudentUserAccount(student, normalizedPhone);
+        }
+        return await this.studentRepo.save(student);
+    }
+    async createStudentUserAccount(student, normalizedPhone) {
+        if (!this.userRepo) {
+            throw new Error('User repository is not configured');
+        }
+        const passwordHash = await bcrypt.hash(normalizedPhone, 10);
+        const user = new User_1.User(`usr_stu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`, normalizedPhone, '', passwordHash, 'STUDENT', student.fullName, student.fullNameAmharic || student.fullName, student.id, new Date(), normalizedPhone);
+        return await this.userRepo.save(user);
     }
     parseCsvLine(line) {
         const values = [];
@@ -141,11 +179,22 @@ class ImportStudentsUseCase {
         return values;
     }
     generateStudentCode(gradeLevel, existingCodes) {
-        let candidate = '';
-        do {
-            const randomPart = Math.floor(1000 + Math.random() * 9000);
-            candidate = `STU-${gradeLevel.toString().padStart(2, '0')}-${randomPart}`;
-        } while (existingCodes.has(candidate));
+        const prefix = `KUS-G${gradeLevel}-`;
+        let maxSeq = 0;
+        for (const code of existingCodes) {
+            if (code && code.toUpperCase().startsWith(prefix.toUpperCase())) {
+                const parsed = parseInt(code.slice(prefix.length), 10);
+                if (!isNaN(parsed) && parsed > maxSeq) {
+                    maxSeq = parsed;
+                }
+            }
+        }
+        let nextSeq = maxSeq + 1;
+        let candidate = `${prefix}${nextSeq.toString().padStart(3, '0')}`;
+        while (existingCodes.has(candidate)) {
+            nextSeq += 1;
+            candidate = `${prefix}${nextSeq.toString().padStart(3, '0')}`;
+        }
         existingCodes.add(candidate);
         return candidate;
     }

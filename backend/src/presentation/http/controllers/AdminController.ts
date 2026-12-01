@@ -12,6 +12,7 @@ import {
   UseInterceptors, 
   UploadedFile, 
   BadRequestException,
+  ConflictException,
   NotFoundException
 } from '@nestjs/common';
 import { Response } from 'express';
@@ -21,7 +22,7 @@ import { JwtAuthGuard } from '../../../infrastructure/security/JwtAuthGuard';
 import { RolesGuard } from '../../../infrastructure/security/RolesGuard';
 import { Roles } from '../../../infrastructure/security/RolesDecorator';
 import { MasterScheduleUseCase, SaveScheduleDto } from '../../../application/use-cases/MasterScheduleUseCase';
-import { ImportStudentsUseCase, CSVStudentRow } from '../../../application/use-cases/ImportStudentsUseCase';
+import { ImportStudentsUseCase, CSVStudentRow, DuplicatePhoneError } from '../../../application/use-cases/ImportStudentsUseCase';
 import { ExportGradesUseCase } from '../../../application/use-cases/ExportGradesUseCase';
 import { PromoteStudentsUseCase } from '../../../application/use-cases/PromoteStudentsUseCase';
 import { PostgresCourseRepo } from '../../../infrastructure/database/postgres/PostgresCourseRepo';
@@ -169,34 +170,75 @@ export class AdminController {
   }
 
   @Post('students')
-  async createStudent(
-    @Body() dto: {
-      fullName: string;
-      fullNameAmharic?: string;
-      gradeLevel: number;
-      gender: 'M' | 'F';
-      phoneNumber?: string;
-      section?: string;
-    }
-  ) {
-    if (!dto.fullName || !dto.fullName.trim()) {
+  async createStudent(@Body() dto: Record<string, any>) {
+    const rawFullNameEn = (
+      dto?.fullNameEn ??
+      dto?.full_name_en ??
+      dto?.fullName ??
+      dto?.full_name ??
+      ''
+    ).toString().trim();
+
+    const rawFullNameAm = (
+      dto?.fullNameAm ??
+      dto?.full_name_am ??
+      dto?.fullNameAmharic ??
+      dto?.full_name_amharic ??
+      ''
+    ).toString().trim();
+
+    const fullNameEn = rawFullNameEn || rawFullNameAm;
+    const fullNameAm = rawFullNameAm || rawFullNameEn;
+
+    if (!fullNameEn && !fullNameAm) {
       throw new BadRequestException('የተማሪው ሙሉ ስም ያስፈልጋል (Student full name is required)');
     }
-    const gradeLevel = Number(dto.gradeLevel);
+
+    const gradeLevel = Number(dto?.gradeLevel ?? dto?.grade_level);
     if (isNaN(gradeLevel) || gradeLevel < 4 || gradeLevel > 10) {
       throw new BadRequestException('ክፍል ከ 4 እስከ 10 መሆን አለበት (Grade level must be between 4 and 10)');
     }
-    const saved = await this.importStudentsUseCase.commitImport([
-      {
-        fullName: dto.fullName.trim(),
-        fullNameAmharic: (dto.fullNameAmharic || dto.fullName).trim(),
+
+    const rawGender = (dto?.gender ?? '').toString().trim().toUpperCase();
+    const gender: 'M' | 'F' =
+      rawGender === 'F' || rawGender === 'FEMALE' || rawGender === 'ሴ' || rawGender === 'ሴት'
+        ? 'F'
+        : 'M';
+
+    const rawPhoneNumber = (
+      dto?.phoneNumber ??
+      dto?.phone_number ??
+      dto?.phone ??
+      ''
+    ).toString().trim();
+
+    if (!rawPhoneNumber) {
+      throw new BadRequestException('የተማሪው ስልክ ቁጥር ያስፈልጋል (Student phone number is required)');
+    }
+
+    const section = (dto?.section ?? '1').toString().trim() || '1';
+
+    try {
+      const student = await this.importStudentsUseCase.registerSingleStudent({
+        fullName: fullNameEn,
+        fullNameAmharic: fullNameAm,
         gradeLevel,
-        gender: dto.gender === 'F' ? 'F' : 'M',
-        section: dto.section?.trim() || '1',
-        phoneNumber: dto.phoneNumber?.trim() || undefined,
-      },
-    ]);
-    return { success: true, student: saved[0] };
+        gender,
+        phoneNumber: rawPhoneNumber,
+        section,
+      });
+
+      return {
+        success: true,
+        message: 'ተማሪው በተሳካ ሁኔታ ተመዝግቧል',
+        student,
+      };
+    } catch (err: any) {
+      if (err instanceof DuplicatePhoneError || err?.name === 'DuplicatePhoneError') {
+        throw new ConflictException(err.message);
+      }
+      throw new BadRequestException(err?.message || 'ተማሪውን መመዝገብ አልተቻለም');
+    }
   }
 
   // Student CSV Import
