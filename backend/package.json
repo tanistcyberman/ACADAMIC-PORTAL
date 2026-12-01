@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Continuous Education Monitoring Dept - Academic Portal Backend (Hexagonal Architecture)",
   "scripts": {
-    "build": "tsc && cp src/infrastructure/database/postgres/schema.sql dist/infrastructure/database/postgres/schema.sql",
+    "build": "tsc --incremental false && cp src/infrastructure/database/postgres/schema.sql dist/infrastructure/database/postgres/schema.sql",
     "start": "node dist/presentation/server.js",
     "start:dev": "ts-node src/presentation/server.ts",
     "seed": "ts-node src/infrastructure/database/postgres/seed.ts"
