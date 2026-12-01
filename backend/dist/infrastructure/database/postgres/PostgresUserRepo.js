@@ -29,10 +29,12 @@ let PostgresUserRepo = class PostgresUserRepo {
             return null;
         const clean = username.trim().toLowerCase();
         const normalized = (0, phone_1.normalizeEthiopianPhone)(clean);
+        const intlPlus = normalized.startsWith('0') ? '+251' + normalized.slice(1) : normalized;
+        const intlNoPlus = normalized.startsWith('0') ? '251' + normalized.slice(1) : normalized;
         const res = await this.db.query(`SELECT * FROM users 
        WHERE LOWER(username) = LOWER($1) 
           OR phone_number = $1 
-          OR ($2 <> '' AND (LOWER(username) = LOWER($2) OR phone_number = $2))`, [clean, normalized]);
+          OR ($2 <> '' AND (LOWER(username) = LOWER($2) OR phone_number IN ($2, $3, $4)))`, [clean, normalized, intlPlus, intlNoPlus]);
         return res.rows.length > 0 ? this.mapRow(res.rows[0]) : null;
     }
     async findAllTeachers() {

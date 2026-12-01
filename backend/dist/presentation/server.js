@@ -11,8 +11,22 @@ const express = require("express");
 async function bootstrap() {
     const logger = new common_1.Logger('AcademicPortalServer');
     const app = await core_1.NestFactory.create(app_module_1.AppModule);
+    const allowedOrigins = [
+        'https://acadamic-portal.vercel.app',
+        'http://localhost:5173',
+        'http://localhost:3000',
+        'http://127.0.0.1:5173',
+        ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(o => o.trim()) : [])
+    ];
     app.enableCors({
-        origin: 'acadamic-portal.vercel.app',
+        origin: (origin, callback) => {
+            if (!origin || allowedOrigins.includes(origin) || /^https:\/\/acadamic-portal[a-zA-Z0-9-]*\.vercel\.app$/.test(origin)) {
+                callback(null, true);
+            }
+            else {
+                callback(null, false);
+            }
+        },
         methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
         credentials: true,
     });
