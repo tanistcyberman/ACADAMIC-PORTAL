@@ -137,3 +137,4 @@ Frontend runs on `http://localhost:3000` with hot module reloading and proxying 
 docker-compose up -d --build
 ```
 5. Ensure Nginx / reverse proxy forwards port 80/443 to `3000` and `/api` to `3001`.
+update
