@@ -22,6 +22,8 @@ const LocalFileStorageAdapter_1 = require("../infrastructure/storage/LocalFileSt
 const JwtAuthGuard_1 = require("../infrastructure/security/JwtAuthGuard");
 const RolesGuard_1 = require("../infrastructure/security/RolesGuard");
 const CourseOwnershipGuard_1 = require("./http/guards/CourseOwnershipGuard");
+const FcmNotificationService_1 = require("../infrastructure/notifications/FcmNotificationService");
+const ExamReminderScheduler_1 = require("../application/services/ExamReminderScheduler");
 const AuthUseCase_1 = require("../application/use-cases/AuthUseCase");
 const PromoteStudentsUseCase_1 = require("../application/use-cases/PromoteStudentsUseCase");
 const CalculateFinalGradeUseCase_1 = require("../application/use-cases/CalculateFinalGradeUseCase");
@@ -33,6 +35,7 @@ const AuthController_1 = require("./http/controllers/AuthController");
 const AdminController_1 = require("./http/controllers/AdminController");
 const TeacherController_1 = require("./http/controllers/TeacherController");
 const StudentController_1 = require("./http/controllers/StudentController");
+const NotificationController_1 = require("./http/controllers/NotificationController");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -49,6 +52,7 @@ exports.AppModule = AppModule = __decorate([
             AdminController_1.AdminController,
             TeacherController_1.TeacherController,
             StudentController_1.StudentController,
+            NotificationController_1.NotificationController,
         ],
         providers: [
             DatabaseService_1.DatabaseService,
@@ -60,6 +64,8 @@ exports.AppModule = AppModule = __decorate([
             PostgresUserRepo_1.PostgresUserRepo,
             PostgresComplaintRepo_1.PostgresComplaintRepo,
             LocalFileStorageAdapter_1.LocalFileStorageAdapter,
+            FcmNotificationService_1.FcmNotificationService,
+            ExamReminderScheduler_1.ExamReminderScheduler,
             JwtAuthGuard_1.JwtAuthGuard,
             RolesGuard_1.RolesGuard,
             CourseOwnershipGuard_1.CourseOwnershipGuard,
@@ -100,17 +106,17 @@ exports.AppModule = AppModule = __decorate([
             },
             {
                 provide: MasterScheduleUseCase_1.MasterScheduleUseCase,
-                useFactory: (schedRepo, courseRepo) => {
-                    return new MasterScheduleUseCase_1.MasterScheduleUseCase(schedRepo, courseRepo);
+                useFactory: (schedRepo, courseRepo, fcmService) => {
+                    return new MasterScheduleUseCase_1.MasterScheduleUseCase(schedRepo, courseRepo, fcmService);
                 },
-                inject: [PostgresScheduleRepo_1.PostgresScheduleRepo, PostgresCourseRepo_1.PostgresCourseRepo],
+                inject: [PostgresScheduleRepo_1.PostgresScheduleRepo, PostgresCourseRepo_1.PostgresCourseRepo, FcmNotificationService_1.FcmNotificationService],
             },
             {
                 provide: MaterialUseCase_1.MaterialUseCase,
-                useFactory: (materialRepo, courseRepo, fileStorage) => {
-                    return new MaterialUseCase_1.MaterialUseCase(materialRepo, courseRepo, fileStorage);
+                useFactory: (materialRepo, courseRepo, fileStorage, fcmService) => {
+                    return new MaterialUseCase_1.MaterialUseCase(materialRepo, courseRepo, fileStorage, fcmService);
                 },
-                inject: [PostgresMaterialRepo_1.PostgresMaterialRepo, PostgresCourseRepo_1.PostgresCourseRepo, LocalFileStorageAdapter_1.LocalFileStorageAdapter],
+                inject: [PostgresMaterialRepo_1.PostgresMaterialRepo, PostgresCourseRepo_1.PostgresCourseRepo, LocalFileStorageAdapter_1.LocalFileStorageAdapter, FcmNotificationService_1.FcmNotificationService],
             },
         ],
     })

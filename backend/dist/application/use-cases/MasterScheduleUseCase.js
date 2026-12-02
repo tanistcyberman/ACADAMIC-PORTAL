@@ -3,9 +3,10 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.MasterScheduleUseCase = void 0;
 const Schedule_1 = require("../../domain/entities/Schedule");
 class MasterScheduleUseCase {
-    constructor(scheduleRepo, courseRepo) {
+    constructor(scheduleRepo, courseRepo, fcmService) {
         this.scheduleRepo = scheduleRepo;
         this.courseRepo = courseRepo;
+        this.fcmService = fcmService;
     }
     async getSchedulesByGrade(gradeLevel) {
         const schedules = await this.scheduleRepo.findByGrade(gradeLevel);
@@ -28,7 +29,11 @@ class MasterScheduleUseCase {
     async saveSchedule(dto) {
         const id = dto.id || `sch_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
         const schedule = new Schedule_1.Schedule(id, dto.courseId, dto.gradeLevel, dto.academicYear, dto.semester, new Date(dto.startDate), new Date(dto.midExamDate), new Date(dto.finalExamDate));
-        return await this.scheduleRepo.save(schedule);
+        const saved = await this.scheduleRepo.save(schedule);
+        if (this.fcmService) {
+            void this.fcmService.checkAndSendUpcomingExamReminders().catch(() => { });
+        }
+        return saved;
     }
 }
 exports.MasterScheduleUseCase = MasterScheduleUseCase;

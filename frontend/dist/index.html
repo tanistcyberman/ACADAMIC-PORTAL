@@ -32,23 +32,25 @@
         }
       })();
     </script>
-    <script type="module" crossorigin src="/assets/index-B3QmC0fj.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-rmU1rJoS.css">
+    <script type="module" crossorigin src="/assets/index-DRJ_obP7.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CpLBKfz-.css">
   </head>
   <body class="bg-[#f8fafc] dark:bg-[#0b101e] text-slate-800 dark:text-slate-100 antialiased font-sans min-h-screen">
     <div id="root"></div>
     <script>
-      // Clear legacy service worker caches immediately
+      // Clear only legacy sw.js service worker caches (keep firebase-messaging-sw.js intact)
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then((registrations) => {
           for (const registration of registrations) {
-            registration.unregister();
+            const scriptUrl =
+              (registration.active && registration.active.scriptURL) ||
+              (registration.waiting && registration.waiting.scriptURL) ||
+              (registration.installing && registration.installing.scriptURL) ||
+              '';
+            if (scriptUrl.endsWith('/sw.js')) {
+              registration.unregister();
+            }
           }
-        });
-      }
-      if ('caches' in window) {
-        caches.keys().then((keys) => {
-          keys.forEach((key) => caches.delete(key));
         });
       }
     </script>

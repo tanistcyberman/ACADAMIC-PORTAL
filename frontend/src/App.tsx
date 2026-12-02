@@ -5,6 +5,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { Header } from './components/Header';
 import { ChurchFooter } from './components/ChurchFooter';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { FcmNotificationBanner } from './components/FcmNotificationBanner';
 
 // Views
 import { LoginView } from './views/LoginView';
@@ -39,6 +40,7 @@ export const App: React.FC = () => {
           <div className="min-h-screen flex flex-col bg-[#f8fafc] dark:bg-[#0b101e] text-slate-800 dark:text-slate-100 transition-colors duration-200 overflow-x-hidden w-full">
             <Header />
             <main className="flex-1 pb-16 w-full max-w-full">
+              <FcmNotificationBanner />
               <Routes>
                 <Route path="/" element={<RootRedirect />} />
                 <Route path="/login" element={<LoginView />} />

@@ -117,3 +117,23 @@ CREATE TABLE IF NOT EXISTS complaints (
     replied_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+-- FCM Device Tokens table (Web & Mobile Push registration per user)
+CREATE TABLE IF NOT EXISTS fcm_tokens (
+    id VARCHAR(64) PRIMARY KEY,
+    user_id VARCHAR(64) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token TEXT UNIQUE NOT NULL,
+    platform VARCHAR(32) NOT NULL DEFAULT 'web',
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_fcm_tokens_user_id ON fcm_tokens(user_id);
+
+-- Notification delivery log to prevent duplicate scheduled exam reminders
+CREATE TABLE IF NOT EXISTS notification_logs (
+    id VARCHAR(150) PRIMARY KEY,
+    notification_type VARCHAR(64) NOT NULL,
+    reference_id VARCHAR(128) NOT NULL,
+    sent_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);

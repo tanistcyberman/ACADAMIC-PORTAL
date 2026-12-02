@@ -1,6 +1,7 @@
 import { ScheduleRepositoryPort } from '../ports/out/ScheduleRepositoryPort';
 import { CourseRepositoryPort } from '../ports/out/CourseRepositoryPort';
 import { Schedule } from '../../domain/entities/Schedule';
+import { FcmNotificationService } from '../../infrastructure/notifications/FcmNotificationService';
 
 export interface SaveScheduleDto {
   id?: string;
@@ -16,7 +17,8 @@ export interface SaveScheduleDto {
 export class MasterScheduleUseCase {
   constructor(
     private readonly scheduleRepo: ScheduleRepositoryPort,
-    private readonly courseRepo: CourseRepositoryPort
+    private readonly courseRepo: CourseRepositoryPort,
+    private readonly fcmService?: FcmNotificationService
   ) {}
 
   public async getSchedulesByGrade(gradeLevel: number): Promise<Schedule[]> {
@@ -85,6 +87,12 @@ export class MasterScheduleUseCase {
       new Date(dto.midExamDate),
       new Date(dto.finalExamDate)
     );
-    return await this.scheduleRepo.save(schedule);
+    const saved = await this.scheduleRepo.save(schedule);
+
+    if (this.fcmService) {
+      void this.fcmService.checkAndSendUpcomingExamReminders().catch(() => {});
+    }
+
+    return saved;
   }
 }

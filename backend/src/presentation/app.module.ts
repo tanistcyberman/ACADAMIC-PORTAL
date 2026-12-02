@@ -15,6 +15,8 @@ import { LocalFileStorageAdapter } from '../infrastructure/storage/LocalFileStor
 import { JwtAuthGuard } from '../infrastructure/security/JwtAuthGuard';
 import { RolesGuard } from '../infrastructure/security/RolesGuard';
 import { CourseOwnershipGuard } from './http/guards/CourseOwnershipGuard';
+import { FcmNotificationService } from '../infrastructure/notifications/FcmNotificationService';
+import { ExamReminderScheduler } from '../application/services/ExamReminderScheduler';
 
 // Use Cases
 import { AuthUseCase } from '../application/use-cases/AuthUseCase';
@@ -30,6 +32,7 @@ import { AuthController } from './http/controllers/AuthController';
 import { AdminController } from './http/controllers/AdminController';
 import { TeacherController } from './http/controllers/TeacherController';
 import { StudentController } from './http/controllers/StudentController';
+import { NotificationController } from './http/controllers/NotificationController';
 
 @Module({
   imports: [
@@ -43,6 +46,7 @@ import { StudentController } from './http/controllers/StudentController';
     AdminController,
     TeacherController,
     StudentController,
+    NotificationController,
   ],
   providers: [
     DatabaseService,
@@ -54,6 +58,8 @@ import { StudentController } from './http/controllers/StudentController';
     PostgresUserRepo,
     PostgresComplaintRepo,
     LocalFileStorageAdapter,
+    FcmNotificationService,
+    ExamReminderScheduler,
     JwtAuthGuard,
     RolesGuard,
     CourseOwnershipGuard,
@@ -96,17 +102,26 @@ import { StudentController } from './http/controllers/StudentController';
     },
     {
       provide: MasterScheduleUseCase,
-      useFactory: (schedRepo: PostgresScheduleRepo, courseRepo: PostgresCourseRepo) => {
-        return new MasterScheduleUseCase(schedRepo, courseRepo);
+      useFactory: (
+        schedRepo: PostgresScheduleRepo,
+        courseRepo: PostgresCourseRepo,
+        fcmService: FcmNotificationService
+      ) => {
+        return new MasterScheduleUseCase(schedRepo, courseRepo, fcmService);
       },
-      inject: [PostgresScheduleRepo, PostgresCourseRepo],
+      inject: [PostgresScheduleRepo, PostgresCourseRepo, FcmNotificationService],
     },
     {
       provide: MaterialUseCase,
-      useFactory: (materialRepo: PostgresMaterialRepo, courseRepo: PostgresCourseRepo, fileStorage: LocalFileStorageAdapter) => {
-        return new MaterialUseCase(materialRepo, courseRepo, fileStorage);
+      useFactory: (
+        materialRepo: PostgresMaterialRepo,
+        courseRepo: PostgresCourseRepo,
+        fileStorage: LocalFileStorageAdapter,
+        fcmService: FcmNotificationService
+      ) => {
+        return new MaterialUseCase(materialRepo, courseRepo, fileStorage, fcmService);
       },
-      inject: [PostgresMaterialRepo, PostgresCourseRepo, LocalFileStorageAdapter],
+      inject: [PostgresMaterialRepo, PostgresCourseRepo, LocalFileStorageAdapter, FcmNotificationService],
     },
   ],
 })

@@ -24,9 +24,11 @@ import {
   Shield,
   Phone,
   Hash,
-  KeyRound
+  KeyRound,
+  Bell
 } from 'lucide-react';
 import { ChangePasswordModal } from './ChangePasswordModal';
+import { disablePushNotifications, enablePushNotifications, isFcmClientConfigured } from '../services/fcm';
 
 export const Header: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -39,6 +41,12 @@ export const Header: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushStatus, setPushStatus] = useState<string>(() => {
+    if (!isFcmClientConfigured()) return 'unconfigured';
+    if (typeof Notification === 'undefined') return 'unsupported';
+    return Notification.permission;
+  });
 
   // Close popovers on location change
   useEffect(() => {
@@ -46,8 +54,20 @@ export const Header: React.FC = () => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-  const handleLogout = () => {
+  const handleTogglePush = async () => {
+    if (pushBusy) return;
+    setPushBusy(true);
+    try {
+      const res = await enablePushNotifications();
+      setPushStatus(res.status);
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
     setProfileOpen(false);
+    await disablePushNotifications();
     logout();
     navigate('/login');
   };
@@ -227,6 +247,38 @@ export const Header: React.FC = () => {
                           {isAmharic ? 'ቀለም' : 'Theme'}
                         </span>
                         <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+                      </button>
+
+                      {/* Push Notifications Toggle */}
+                      <button
+                        type="button"
+                        onClick={handleTogglePush}
+                        disabled={pushBusy || pushStatus === 'unconfigured' || pushStatus === 'unsupported'}
+                        className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/80 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors border border-slate-200 dark:border-slate-700 disabled:opacity-60 font-['Noto_Sans_Ethiopic']"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Bell className="w-4 h-4 text-[#d4af37]" />
+                          <span>{isAmharic ? 'ማሳወቂያዎች' : 'Notifications'}</span>
+                        </span>
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                          {pushBusy
+                            ? '...'
+                            : pushStatus === 'granted'
+                            ? isAmharic
+                              ? 'በርቷል'
+                              : 'On'
+                            : pushStatus === 'denied'
+                            ? isAmharic
+                              ? 'ተከልክሏል'
+                              : 'Blocked'
+                            : pushStatus === 'unconfigured'
+                            ? isAmharic
+                              ? 'አልተዋቀረም'
+                              : 'Off'
+                            : isAmharic
+                            ? 'አብራ'
+                            : 'Enable'}
+                        </span>
                       </button>
 
                       {/* Change Password Button */}

@@ -37,17 +37,19 @@
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
-      // Clear legacy service worker caches immediately
+      // Clear only legacy sw.js service worker caches (keep firebase-messaging-sw.js intact)
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then((registrations) => {
           for (const registration of registrations) {
-            registration.unregister();
+            const scriptUrl =
+              (registration.active && registration.active.scriptURL) ||
+              (registration.waiting && registration.waiting.scriptURL) ||
+              (registration.installing && registration.installing.scriptURL) ||
+              '';
+            if (scriptUrl.endsWith('/sw.js')) {
+              registration.unregister();
+            }
           }
-        });
-      }
-      if ('caches' in window) {
-        caches.keys().then((keys) => {
-          keys.forEach((key) => caches.delete(key));
         });
       }
     </script>

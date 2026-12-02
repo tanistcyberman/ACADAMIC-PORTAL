@@ -3,6 +3,7 @@ import { CourseRepositoryPort } from '../ports/out/CourseRepositoryPort';
 import { FileStoragePort } from '../ports/out/FileStoragePort';
 import { Material } from '../../domain/entities/Material';
 import { UnauthorizedCourseAccessException } from '../../domain/exceptions/UnauthorizedCourseAccessException';
+import { FcmNotificationService } from '../../infrastructure/notifications/FcmNotificationService';
 
 export interface UploadMaterialDto {
   courseId: string;
@@ -19,7 +20,8 @@ export class MaterialUseCase {
   constructor(
     private readonly materialRepo: MaterialRepositoryPort,
     private readonly courseRepo: CourseRepositoryPort,
-    private readonly fileStorage: FileStoragePort
+    private readonly fileStorage: FileStoragePort,
+    private readonly fcmService?: FcmNotificationService
   ) {}
 
   public async uploadMaterial(dto: UploadMaterialDto): Promise<Material> {
@@ -56,7 +58,21 @@ export class MaterialUseCase {
       course?.nameAmharic
     );
 
-    return await this.materialRepo.save(material);
+    const saved = await this.materialRepo.save(material);
+
+    if (this.fcmService) {
+      void this.fcmService.notifyMaterialUploaded({
+        materialId: saved.id,
+        courseId: saved.courseId,
+        courseName: course.name,
+        courseNameAmharic: course.nameAmharic,
+        gradeLevel: saved.gradeLevel,
+        materialTitle: saved.title,
+        materialTitleAmharic: saved.titleAmharic,
+      });
+    }
+
+    return saved;
   }
 
   public async getMaterialsByGrade(gradeLevel: number): Promise<Material[]> {

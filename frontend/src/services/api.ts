@@ -225,4 +225,27 @@ export const studentApi = {
   },
 };
 
+export const notificationsApi = {
+  getStatus: async () => {
+    const res = await api.get('/api/notifications/status');
+    return res.data as { fcmConfigured: boolean; registeredDevicesCount: number };
+  },
+  registerToken: async (token: string, platform = 'web') => {
+    const res = await api.post('/api/notifications/token', { token, platform });
+    return res.data;
+  },
+  unregisterToken: async (token: string) => {
+    const res = await api.delete('/api/notifications/token', { data: { token } });
+    return res.data;
+  },
+  sendTest: async () => {
+    const res = await api.post('/api/notifications/test');
+    return res.data;
+  },
+  checkExamReminders: async () => {
+    const res = await api.post('/api/notifications/check-exam-reminders');
+    return res.data;
+  },
+};
+
 export default api;

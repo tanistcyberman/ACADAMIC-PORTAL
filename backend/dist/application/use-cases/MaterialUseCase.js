@@ -4,10 +4,11 @@ exports.MaterialUseCase = void 0;
 const Material_1 = require("../../domain/entities/Material");
 const UnauthorizedCourseAccessException_1 = require("../../domain/exceptions/UnauthorizedCourseAccessException");
 class MaterialUseCase {
-    constructor(materialRepo, courseRepo, fileStorage) {
+    constructor(materialRepo, courseRepo, fileStorage, fcmService) {
         this.materialRepo = materialRepo;
         this.courseRepo = courseRepo;
         this.fileStorage = fileStorage;
+        this.fcmService = fcmService;
     }
     async uploadMaterial(dto) {
         const TEN_MB = 10 * 1024 * 1024;
@@ -23,7 +24,19 @@ class MaterialUseCase {
         }
         const storedFile = await this.fileStorage.saveFile(dto.file, 'course-materials');
         const material = new Material_1.Material(`mat_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`, dto.courseId, dto.gradeLevel, dto.title, dto.titleAmharic || dto.title, dto.description || '', storedFile.fileName, storedFile.filePath, storedFile.fileSize, storedFile.mimeType, dto.uploadedByTeacherId, course?.name, course?.nameAmharic);
-        return await this.materialRepo.save(material);
+        const saved = await this.materialRepo.save(material);
+        if (this.fcmService) {
+            void this.fcmService.notifyMaterialUploaded({
+                materialId: saved.id,
+                courseId: saved.courseId,
+                courseName: course.name,
+                courseNameAmharic: course.nameAmharic,
+                gradeLevel: saved.gradeLevel,
+                materialTitle: saved.title,
+                materialTitleAmharic: saved.titleAmharic,
+            });
+        }
+        return saved;
     }
     async getMaterialsByGrade(gradeLevel) {
         const materials = await this.materialRepo.findByGrade(gradeLevel);
