@@ -1,6 +1,6 @@
 # Academic Portal
 
-Web portal for **እንጦጦ መንበረ ንግሥት ቁስቋም ማርያም ቤ/ክ - የቀጣይ ትምህርት ክትትል ክፍል** to manage student records, grades, course materials, exam schedules, and inquiries for Grades 4–10.
+Web portal for **እንጦጦ መንበረ ንግሥት ቁስቋም ማርያም ቤ/ክ - የተከታታይ ትምህርት ክትትል ክፍል** to manage student records, grades, course materials, exam schedules, and inquiries for Grades 4–10.
 
 ## Tech Stack
 
