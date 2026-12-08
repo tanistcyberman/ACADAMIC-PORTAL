@@ -13,7 +13,7 @@ node_modules/
 *firebase-adminsdk*.json
 serviceAccountKey.json
 
-# Build & Compiled Outputs (keep backend/dist tracked for Render deploys without tsc step)
+# Build & Compiled Outputs and also(keep backend/dist tracked for Render deploys without tsc step)
 dist/
 !backend/dist/
 !backend/dist/**
