@@ -375,5 +375,4 @@ exports.AdminController = AdminController = __decorate([
         PostgresUserRepo_1.PostgresUserRepo,
         PostgresComplaintRepo_1.PostgresComplaintRepo])
 ], AdminController);
-
 //# sourceMappingURL=AdminController.js.map
