@@ -1,16 +1,17 @@
-import { 
-  Controller, 
-  Get, 
+import {
+  Controller,
+  Get,
   Post,
   Body,
-  Param, 
-  Query, 
-  Req, 
-  Res, 
-  UseGuards, 
+  Param,
+  Query,
+  Req,
+  Res,
+  UseGuards,
   BadRequestException,
-  NotFoundException, 
-  UnauthorizedException 
+  NotFoundException,
+  UnauthorizedException,
+  Inject
 } from '@nestjs/common';
 import { Response } from 'express';
 import { JwtAuthGuard } from '../../../infrastructure/security/JwtAuthGuard';
@@ -25,7 +26,7 @@ import { Complaint } from '../../../domain/entities/Complaint';
 import { Student } from '../../../domain/entities/Student';
 import { normalizeEthiopianPhone } from '../../../domain/utils/phone';
 import { MaterialUseCase } from '../../../application/use-cases/MaterialUseCase';
-import { LocalFileStorageAdapter } from '../../../infrastructure/storage/LocalFileStorageAdapter';
+import { FileStoragePort } from '../../../application/ports/out/FileStoragePort';
 import * as fs from 'fs';
 
 @Controller('api/student')
@@ -38,7 +39,7 @@ export class StudentController {
     private readonly courseRepo: PostgresCourseRepo,
     private readonly scheduleRepo: PostgresScheduleRepo,
     private readonly materialUseCase: MaterialUseCase,
-    private readonly fileStorage: LocalFileStorageAdapter,
+    @Inject('FileStoragePort') private readonly fileStorage: FileStoragePort,
     private readonly complaintRepo: PostgresComplaintRepo
   ) {}
 
@@ -219,6 +220,20 @@ export class StudentController {
       throw new NotFoundException('Material not found');
     }
 
+    const isProduction = process.env.NODE_ENV === 'production';
+
+    // In production (Vercel + R2), redirect to signed URL
+    if (isProduction && typeof (this.fileStorage as any).getSignedUrl === 'function') {
+      try {
+        const signedUrl = await (this.fileStorage as any).getSignedUrl(material.filePath, 3600); // 1 hour
+        return res.redirect(signedUrl);
+      } catch (error) {
+        console.error('Failed to generate signed URL:', error);
+        // Fall through to fallback
+      }
+    }
+
+    // Development: serve from local filesystem
     const fullPath = this.fileStorage.getAbsolutePath(material.filePath);
     if (!fs.existsSync(fullPath)) {
       // If file doesn't physically exist (e.g. initial demo sample), send generated sample buffer
