@@ -1,53 +1,29 @@
 # Academic Portal - Vercel Backend Deployment Guide
 
-This guide walks you through migrating the backend from Render to Vercel with Cloudflare R2 for file storage.
+This guide walks you through migrating the backend from Render to Vercel with **Vercel Blob** for file storage.
 
 ## Prerequisites
 
 - Vercel account (free tier works)
-- Cloudflare account (free tier includes 10GB R2 storage)
 - Supabase project (already configured)
 - GitHub repository connected to Vercel
 
 ---
 
-## Step 1: Create Cloudflare R2 Bucket
+## Step 1: Enable Vercel Blob Storage
 
-### 1.1 Create R2 Bucket
+### 1.1 Enable Blob in Vercel
 
-1. Go to [Cloudflare Dashboard](https://dash.cloudflare.com)
-2. Navigate to **R2 Object Storage** (or visit `https://dash.cloudflare.com/?to=/:account/r2`)
-3. Click **Create bucket**
-4. Bucket name: `academic-portal-uploads` (or your preferred name)
-5. Click **Create bucket**
+1. Go to [Vercel Dashboard](https://vercel.com/dashboard)
+2. Select your **backend project** (or create new one)
+3. Go to **Storage** tab
+4. Click **Create Database** → **Blob**
+5. Click **Create** - this provisions Blob storage and auto-injects `BLOB_READ_WRITE_TOKEN`
 
-### 1.2 Create API Token for R2
-
-1. Go to **My Profile** → **API Tokens** (or `https://dash.cloudflare.com/profile/api-tokens`)
-2. Click **Create Token**
-3. Use **Custom token** template
-4. Configure permissions:
-   - **Account** → **R2** → **Read/Write** (or **Edit** for full access)
-   - **Account Resources** → **Include** → **All accounts** (or specific account)
-5. Click **Continue to summary** → **Create Token**
-6. **Copy the token immediately** - you won't see it again!
-
-### 1.3 Get Account ID
-
-1. Go to [Cloudflare Dashboard](https://dash.cloudflare.com)
-2. Select your account (top-right dropdown)
-3. Account ID is shown in the right sidebar under **Account details**
-4. Copy it
-
-### 1.4 Summary of R2 Credentials
-
-| Variable | Value |
-|----------|-------|
-| `R2_ACCOUNT_ID` | Your Cloudflare Account ID |
-| `R2_ACCESS_KEY_ID` | Access Key ID from API Token |
-| `R2_SECRET_ACCESS_KEY` | Secret Access Key from API Token |
-| `R2_BUCKET_NAME` | `academic-portal-uploads` |
-| `R2_PUBLIC_URL` | `https://<bucket-name>.<account-id>.r2.cloudflarestorage.com` (optional, for public access) |
+**Free tier includes:**
+- 1 GB storage
+- 50 GB bandwidth/month
+- No separate account needed!
 
 ---
 
@@ -96,19 +72,20 @@ In Vercel Project Settings → **Environment Variables**, add:
 | `DATABASE_URL` | Your Supabase Transaction Pooler URL | Production |
 | `JWT_SECRET` | Strong random string (32+ chars) | Production |
 | `CORS_ORIGIN` | `https://acadamic-portal.vercel.app` | Production |
-| `R2_ACCOUNT_ID` | Your Cloudflare Account ID | Production |
-| `R2_ACCESS_KEY_ID` | Your R2 Access Key ID | Production |
-| `R2_SECRET_ACCESS_KEY` | Your R2 Secret Access Key | Production |
-| `R2_BUCKET_NAME` | `academic-portal-uploads` | Production |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Your Firebase Admin SDK JSON (single line) | Production |
 | `CRON_SECRET` | Random string for cron authentication | Production |
 
-**Generate strong secrets:**
+**You already have these set** (from your screenshot): ✅
+- `FIREBASE_SERVICE_ACCOUNT_JSON`
+- `CRON_SECRET`
+- `JWT_SECRET`
+
+**Generate missing secrets:**
 ```bash
-# JWT Secret (32+ chars)
+# JWT Secret (if not already set)
 openssl rand -base64 48
 
-# Cron Secret
+# Cron Secret (if not already set)
 openssl rand -base64 32
 ```
 
@@ -178,23 +155,23 @@ curl -X POST https://your-backend.vercel.app/api/cron/exam-reminders \
 1. Log in as teacher
 2. Go to Materials → Upload
 3. Upload a PDF/image
-4. Verify it appears in Cloudflare R2 Dashboard
+4. Verify it appears in Vercel Dashboard → Storage → Blob
 
-### 6.2 Check R2 Dashboard
+### 6.2 Check Blob Dashboard
 
-1. Go to Cloudflare → R2 → your bucket
-2. You should see folders: `general/`, `materials/`, etc.
-3. Files are stored with keys like `materials/1234567890_filename.pdf`
+1. Go to Vercel → Your backend project → **Storage** → **Blob**
+2. You should see folders: `general/`, `course-materials/`, etc.
+3. Files are publicly accessible via their URLs
 
 ---
 
 ## Troubleshooting
 
-### Build Fails: "Cannot find module '@aws-sdk/client-s3'"
+### Build Fails: "Cannot find module '@vercel/blob'"
 
 ```bash
 cd backend
-npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner
+npm install @vercel/blob
 ```
 
 ### Database Connection Fails
@@ -210,9 +187,9 @@ npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner
 
 ### File Uploads Fail
 
-- Verify R2 credentials in Vercel env vars
-- Check bucket name matches `R2_BUCKET_NAME`
-- Ensure API token has R2 Read/Write permissions
+- Verify Blob is enabled in Vercel project (Storage tab)
+- `BLOB_READ_WRITE_TOKEN` is auto-injected - no manual setup needed
+- Check Vercel Function logs for upload errors
 
 ### Cron Job Not Running
 
@@ -228,7 +205,7 @@ npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner
 |---------|-----------|----------------|
 | Vercel Functions | 100 GB-hours | $0 (well within limits) |
 | Vercel Cron Jobs | Unlimited | $0 |
-| Cloudflare R2 | 10 GB storage, 1M Class A ops | $0 (well within limits) |
+| Vercel Blob | 1 GB storage, 50 GB bandwidth | $0 (well within limits) |
 | Supabase | 500 MB database, 1 GB transfer | $0 (well within limits) |
 | **Total** | | **$0/month** |
 
@@ -241,7 +218,7 @@ If issues arise:
 1. **Frontend**: Revert `VITE_API_URL` to `https://acadamic-portal.onrender.com`
 2. **Backend**: Keep Render service running for 1-2 weeks as backup
 3. **Database**: No changes needed (Supabase unchanged)
-4. **Files**: Files uploaded to R2 remain accessible
+4. **Files**: Files uploaded to Vercel Blob remain accessible
 
 ---
 
@@ -277,4 +254,4 @@ After successful deployment:
 ---
 
 **Last Updated**: 2025-12-17
-**Migration**: Render → Vercel + Cloudflare R2 + Supabase
+**Migration**: Render → Vercel + Vercel Blob + Supabase
