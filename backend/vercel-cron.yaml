@@ -1,0 +1,11 @@
+# Vercel Cron Jobs Configuration
+# This file defines scheduled functions that run automatically
+# Schedule: 0 16 * * * = Daily at 16:00 UTC (7:00 PM EAT / Ethiopia time)
+# Timezone: UTC (Vercel cron runs in UTC)
+
+version: 1
+crons:
+  - path: /api/cron/exam-reminders
+    schedule: "0 16 * * *"
+    # Description: Daily exam reminder check at 7:00 PM Ethiopia time (UTC+3)
+    # This triggers the FcmNotificationService.checkAndSendUpcomingExamReminders()
