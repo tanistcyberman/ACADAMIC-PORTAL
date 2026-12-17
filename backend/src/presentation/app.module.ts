@@ -11,7 +11,7 @@ import { PostgresScheduleRepo } from '../infrastructure/database/postgres/Postgr
 import { PostgresMaterialRepo } from '../infrastructure/database/postgres/PostgresMaterialRepo';
 import { PostgresUserRepo } from '../infrastructure/database/postgres/PostgresUserRepo';
 import { PostgresComplaintRepo } from '../infrastructure/database/postgres/PostgresComplaintRepo';
-import { R2StorageAdapter } from '../infrastructure/storage/R2StorageAdapter';
+import { VercelBlobStorageAdapter } from '../infrastructure/storage/VercelBlobStorageAdapter';
 import { LocalFileStorageAdapter } from '../infrastructure/storage/LocalFileStorageAdapter';
 import { JwtAuthGuard } from '../infrastructure/security/JwtAuthGuard';
 import { RolesGuard } from '../infrastructure/security/RolesGuard';
@@ -21,7 +21,7 @@ import { ExamReminderScheduler } from '../application/services/ExamReminderSched
 
 // Determine storage adapter at runtime
 const isProduction = process.env.NODE_ENV === 'production';
-const StorageAdapter = isProduction ? R2StorageAdapter : LocalFileStorageAdapter;
+const StorageAdapter = isProduction ? VercelBlobStorageAdapter : LocalFileStorageAdapter;
 
 // Use Cases
 import { AuthUseCase } from '../application/use-cases/AuthUseCase';

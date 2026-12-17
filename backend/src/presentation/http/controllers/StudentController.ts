@@ -222,15 +222,9 @@ export class StudentController {
 
     const isProduction = process.env.NODE_ENV === 'production';
 
-    // In production (Vercel + R2), redirect to signed URL
-    if (isProduction && typeof (this.fileStorage as any).getSignedUrl === 'function') {
-      try {
-        const signedUrl = await (this.fileStorage as any).getSignedUrl(material.filePath, 3600); // 1 hour
-        return res.redirect(signedUrl);
-      } catch (error) {
-        console.error('Failed to generate signed URL:', error);
-        // Fall through to fallback
-      }
+    // In production (Vercel Blob), filePath is already the public URL - redirect directly
+    if (isProduction && material.filePath.startsWith('http')) {
+      return res.redirect(material.filePath);
     }
 
     // Development: serve from local filesystem
