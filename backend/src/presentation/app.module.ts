@@ -11,12 +11,17 @@ import { PostgresScheduleRepo } from '../infrastructure/database/postgres/Postgr
 import { PostgresMaterialRepo } from '../infrastructure/database/postgres/PostgresMaterialRepo';
 import { PostgresUserRepo } from '../infrastructure/database/postgres/PostgresUserRepo';
 import { PostgresComplaintRepo } from '../infrastructure/database/postgres/PostgresComplaintRepo';
+import { R2StorageAdapter } from '../infrastructure/storage/R2StorageAdapter';
 import { LocalFileStorageAdapter } from '../infrastructure/storage/LocalFileStorageAdapter';
 import { JwtAuthGuard } from '../infrastructure/security/JwtAuthGuard';
 import { RolesGuard } from '../infrastructure/security/RolesGuard';
 import { CourseOwnershipGuard } from './http/guards/CourseOwnershipGuard';
 import { FcmNotificationService } from '../infrastructure/notifications/FcmNotificationService';
 import { ExamReminderScheduler } from '../application/services/ExamReminderScheduler';
+
+// Determine storage adapter at runtime
+const isProduction = process.env.NODE_ENV === 'production';
+const StorageAdapter = isProduction ? R2StorageAdapter : LocalFileStorageAdapter;
 
 // Use Cases
 import { AuthUseCase } from '../application/use-cases/AuthUseCase';
@@ -57,7 +62,11 @@ import { NotificationController } from './http/controllers/NotificationControlle
     PostgresMaterialRepo,
     PostgresUserRepo,
     PostgresComplaintRepo,
-    LocalFileStorageAdapter,
+    // Storage adapter: R2 for production, Local for development
+    {
+      provide: 'FileStoragePort',
+      useClass: StorageAdapter,
+    },
     FcmNotificationService,
     ExamReminderScheduler,
     JwtAuthGuard,
@@ -116,12 +125,12 @@ import { NotificationController } from './http/controllers/NotificationControlle
       useFactory: (
         materialRepo: PostgresMaterialRepo,
         courseRepo: PostgresCourseRepo,
-        fileStorage: LocalFileStorageAdapter,
+        fileStorage: any, // FileStoragePort interface
         fcmService: FcmNotificationService
       ) => {
         return new MaterialUseCase(materialRepo, courseRepo, fileStorage, fcmService);
       },
-      inject: [PostgresMaterialRepo, PostgresCourseRepo, LocalFileStorageAdapter, FcmNotificationService],
+      inject: [PostgresMaterialRepo, PostgresCourseRepo, 'FileStoragePort', FcmNotificationService],
     },
   ],
 })
