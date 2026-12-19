@@ -271,6 +271,16 @@ export const GradeReportCard: React.FC = () => {
                         <XCircle className="w-3 h-3 text-rose-600 dark:text-rose-400" />
                         <span>{isAmharic ? 'ወድቋል' : 'Failed'}</span>
                       </span>
+                    ) : item.passStatus === 'MID_ENTERED' ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
+                        <BookOpen className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                        <span>{isAmharic ? 'የመካከለኛ ተመዝግቧል' : 'Mid Entered'}</span>
+                      </span>
+                    ) : item.passStatus === 'FINAL_ENTERED' ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-800">
+                        <Award className="w-3 h-3 text-purple-600 dark:text-purple-400" />
+                        <span>{isAmharic ? 'የመጨረሻ ተመዝግቧል' : 'Final Entered'}</span>
+                      </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
                         <Clock className="w-3 h-3 text-slate-400" />
@@ -357,6 +367,16 @@ export const GradeReportCard: React.FC = () => {
                           <XCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                           {isAmharic ? 'ወድቋል' : 'Failed'}
                         </span>
+                      ) : item.passStatus === 'MID_ENTERED' ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
+                          <BookOpen className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                          {isAmharic ? 'የመካከለኛ ተመዝግቧል' : 'Mid Entered'}
+                        </span>
+                      ) : item.passStatus === 'FINAL_ENTERED' ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-800">
+                          <Award className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+                          {isAmharic ? 'የመጨረሻ ተመዝግቧል' : 'Final Entered'}
+                        </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
                           <Clock className="w-3.5 h-3.5 text-slate-400" />
@@ -394,6 +414,14 @@ export const GradeReportCard: React.FC = () => {
               ) : report?.overallStatus === 'FAILED' ? (
                 <span className="px-3.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-semibold text-xs sm:text-sm">
                   {isAmharic ? 'ወድቋል' : 'Failed'}
+                </span>
+              ) : report?.overallStatus === 'MID_ENTERED' ? (
+                <span className="px-3.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-semibold text-xs sm:text-sm">
+                  {isAmharic ? 'የመካከለኛ ተመዝግቧል' : 'Mid Exams Entered'}
+                </span>
+              ) : report?.overallStatus === 'FINAL_ENTERED' ? (
+                <span className="px-3.5 py-1 rounded-full bg-purple-50 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800 font-semibold text-xs sm:text-sm">
+                  {isAmharic ? 'የመጨረሻ ተመዝግቧል' : 'Final Exams Entered'}
                 </span>
               ) : (
                 <span className="px-3.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-semibold text-xs sm:text-sm">
