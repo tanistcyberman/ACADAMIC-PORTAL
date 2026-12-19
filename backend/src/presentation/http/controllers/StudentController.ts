@@ -113,18 +113,36 @@ export class StudentController {
       midExamDate = currentSchedule.midExamDate;
       finalExamDate = currentSchedule.finalExamDate;
 
-      // Calculate progress based on current schedule's duration
-      const totalDuration = finalExamDate.getTime() - startDate.getTime();
-      const elapsed = Math.max(0, now.getTime() - startDate.getTime());
-      progressPercentage = Math.min(100, Math.max(0, Math.round((elapsed / totalDuration) * 100)));
-
       // Determine phase based on current schedule's dates
       if (now < midExamDate) {
         currentPhase = 'PRE_MID';
+        // PRE_MID: progress from 5% (term start) to 40% (mid exam)
+        const preMidStart = startDate.getTime();
+        const preMidEnd = midExamDate.getTime();
+        const preMidDuration = preMidEnd - preMidStart;
+        const preMidElapsed = Math.max(0, now.getTime() - preMidStart);
+        const preMidProgress = preMidDuration > 0 ? (preMidElapsed / preMidDuration) : 0;
+        progressPercentage = Math.min(40, Math.max(5, Math.round(5 + preMidProgress * 35)));
       } else if (now < finalExamDate) {
         currentPhase = 'MID_TO_FINAL';
+        // MID_TO_FINAL: progress from 40% (mid exam) to 85% (final exam)
+        const midFinalStart = midExamDate.getTime();
+        const midFinalEnd = finalExamDate.getTime();
+        const midFinalDuration = midFinalEnd - midFinalStart;
+        const midFinalElapsed = Math.max(0, now.getTime() - midFinalStart);
+        const midFinalProgress = midFinalDuration > 0 ? (midFinalElapsed / midFinalDuration) : 0;
+        progressPercentage = Math.min(85, Math.max(40, Math.round(40 + midFinalProgress * 45)));
       } else {
         currentPhase = 'COMPLETED';
+        // COMPLETED: progress from 85% (final exam) to 100% (results announcement)
+        // Assume results announced ~10 days after final exam
+        const resultsDate = new Date(finalExamDate.getTime() + 10 * 24 * 60 * 60 * 1000);
+        const finalResultsStart = finalExamDate.getTime();
+        const finalResultsEnd = resultsDate.getTime();
+        const finalResultsDuration = finalResultsEnd - finalResultsStart;
+        const finalResultsElapsed = Math.max(0, Math.min(finalResultsDuration, now.getTime() - finalResultsStart));
+        const finalResultsProgress = finalResultsDuration > 0 ? (finalResultsElapsed / finalResultsDuration) : 1;
+        progressPercentage = Math.min(100, Math.max(85, Math.round(85 + finalResultsProgress * 15)));
       }
     }
 
