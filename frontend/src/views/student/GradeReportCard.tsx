@@ -274,7 +274,7 @@ export const GradeReportCard: React.FC = () => {
                     ) : item.passStatus === 'MID_ENTERED' ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
                         <BookOpen className="w-3 h-3 text-blue-600 dark:text-blue-400" />
-                        <span>{isAmharic ? 'የመካከለኛ ተመዝግቧል' : 'Mid Entered'}</span>
+                        <span>{isAmharic ? 'የአጋማሽ ፈተና ተመዝግቧል' : 'Mid Entered'}</span>
                       </span>
                     ) : item.passStatus === 'FINAL_ENTERED' ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-800">
@@ -370,7 +370,7 @@ export const GradeReportCard: React.FC = () => {
                       ) : item.passStatus === 'MID_ENTERED' ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
                           <BookOpen className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                          {isAmharic ? 'የመካከለኛ ተመዝግቧል' : 'Mid Entered'}
+                          {isAmharic ? 'የአጋማሽ ፈተና ተመዝግቧል' : 'Mid Entered'}
                         </span>
                       ) : item.passStatus === 'FINAL_ENTERED' ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-800">
@@ -417,7 +417,7 @@ export const GradeReportCard: React.FC = () => {
                 </span>
               ) : report?.overallStatus === 'MID_ENTERED' ? (
                 <span className="px-3.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-semibold text-xs sm:text-sm">
-                  {isAmharic ? 'የመካከለኛ ተመዝግቧል' : 'Mid Exams Entered'}
+                  {isAmharic ? 'የአጋማሽ ፈተና ተመዝግቧል' : 'Mid Exams Entered'}
                 </span>
               ) : report?.overallStatus === 'FINAL_ENTERED' ? (
                 <span className="px-3.5 py-1 rounded-full bg-purple-50 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800 font-semibold text-xs sm:text-sm">
