@@ -26,12 +26,15 @@ export class GradeRecord {
     this.midMark = mid !== null && mid !== undefined ? MidMark.create(mid) : null;
     this.finalMark = final !== null && final !== undefined ? FinalMark.create(final) : null;
 
-    if (this.midMark !== null && this.finalMark !== null) {
+    const hasMid = this.midMark !== null;
+    const hasFinal = this.finalMark !== null;
+
+    if (hasMid && hasFinal) {
       this.totalScore = TotalScore.calculate(this.midMark, this.finalMark);
       this.passStatus = PassStatus.determine(this.totalScore);
     } else {
       this.totalScore = null;
-      this.passStatus = new PassStatus(PassStatusType.PENDING);
+      this.passStatus = PassStatus.determine(null, hasMid, hasFinal);
     }
   }
 

@@ -39,13 +39,18 @@ export class CalculateFinalGradeUseCase {
 
     const midObj = dto.midMark !== null && dto.midMark !== undefined ? new MidMark(dto.midMark) : null;
     const finalObj = dto.finalMark !== null && dto.finalMark !== undefined ? new FinalMark(dto.finalMark) : null;
-    
-    let totalObj: TotalScore | null = null;
-    let passStatusObj = PassStatus.determine(null);
 
-    if (midObj !== null && finalObj !== null) {
+    const hasMid = midObj !== null;
+    const hasFinal = finalObj !== null;
+
+    let totalObj: TotalScore | null = null;
+    let passStatusObj: PassStatus;
+
+    if (hasMid && hasFinal) {
       totalObj = TotalScore.calculate(midObj, finalObj);
       passStatusObj = PassStatus.determine(totalObj);
+    } else {
+      passStatusObj = PassStatus.determine(null, hasMid, hasFinal);
     }
 
     if (!record) {
