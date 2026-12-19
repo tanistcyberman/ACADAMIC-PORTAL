@@ -83,23 +83,49 @@ export class StudentController {
     const grades = await this.gradeRepo.findByStudentId(student.id);
     const materials = await this.materialUseCase.getMaterialsByGrade(student.gradeLevel);
 
-    // Compute academic timeline
+    // Compute academic timeline based on CURRENT active schedule only
     const now = new Date();
-    let minStartDate: Date | null = null;
-    let maxFinalDate: Date | null = null;
-    let midExamDate: Date | null = null;
 
-    schedules.forEach(s => {
-      if (!minStartDate || s.startDate < minStartDate) minStartDate = s.startDate;
-      if (!maxFinalDate || s.finalExamDate > maxFinalDate) maxFinalDate = s.finalExamDate;
-      if (!midExamDate) midExamDate = s.midExamDate;
-    });
+    // Find the current active schedule (where now is between start and final exam)
+    // If none active, use the upcoming one, or fallback to earliest
+    let currentSchedule = schedules.find(s =>
+      s.startDate <= now && s.finalExamDate >= now
+    );
+
+    // If no active schedule, find the next upcoming one
+    if (!currentSchedule) {
+      currentSchedule = schedules.find(s => s.startDate > now);
+    }
+
+    // Fallback to first schedule if still none
+    if (!currentSchedule && schedules.length > 0) {
+      currentSchedule = schedules[0];
+    }
 
     let progressPercentage = 0;
-    if (minStartDate && maxFinalDate) {
-      const totalDuration = maxFinalDate.getTime() - minStartDate.getTime();
-      const elapsed = Math.max(0, now.getTime() - minStartDate.getTime());
+    let startDate = new Date('2026-09-15');
+    let midExamDate = new Date('2026-11-20');
+    let finalExamDate = new Date('2027-01-15');
+    let currentPhase: 'PRE_MID' | 'MID_TO_FINAL' | 'COMPLETED' = 'PRE_MID';
+
+    if (currentSchedule) {
+      startDate = currentSchedule.startDate;
+      midExamDate = currentSchedule.midExamDate;
+      finalExamDate = currentSchedule.finalExamDate;
+
+      // Calculate progress based on current schedule's duration
+      const totalDuration = finalExamDate.getTime() - startDate.getTime();
+      const elapsed = Math.max(0, now.getTime() - startDate.getTime());
       progressPercentage = Math.min(100, Math.max(0, Math.round((elapsed / totalDuration) * 100)));
+
+      // Determine phase based on current schedule's dates
+      if (now < midExamDate) {
+        currentPhase = 'PRE_MID';
+      } else if (now < finalExamDate) {
+        currentPhase = 'MID_TO_FINAL';
+      } else {
+        currentPhase = 'COMPLETED';
+      }
     }
 
     // Compute student overall summary
@@ -118,11 +144,11 @@ export class StudentController {
       materialsCount: materials.length,
       averageScore,
       timeline: {
-        startDate: minStartDate || new Date('2026-09-15'),
-        midExamDate: midExamDate || new Date('2026-11-20'),
-        finalExamDate: maxFinalDate || new Date('2027-01-15'),
+        startDate,
+        midExamDate,
+        finalExamDate,
         progressPercentage,
-        currentPhase: now < (midExamDate || new Date('2026-11-20')) ? 'PRE_MID' : (now < (maxFinalDate || new Date('2027-01-15')) ? 'MID_TO_FINAL' : 'COMPLETED')
+        currentPhase
       }
     };
   }

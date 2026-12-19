@@ -16,8 +16,8 @@ export const AcademicTimeline: React.FC<AcademicTimelineProps> = ({
   midExamDate,
   finalExamDate,
   announcementDate,
-  progressPercentage: inputProgress,
-  currentPhase: inputPhase
+  progressPercentage,
+  currentPhase
 }) => {
   const { t, i18n } = useTranslation();
   const isAmharic = i18n.language === 'am';
@@ -26,28 +26,16 @@ export const AcademicTimeline: React.FC<AcademicTimelineProps> = ({
   const mid = new Date(midExamDate || '2026-11-20').getTime();
   const final = new Date(finalExamDate || '2027-01-15').getTime();
   const announce = announcementDate ? new Date(announcementDate).getTime() : final + (10 * 24 * 60 * 60 * 1000);
-  
+
   const now = Date.now();
 
-  // Dynamic realistic calculation if not passed
-  let calculatedProgress = 0;
-  if (now <= start) {
-    calculatedProgress = 5;
-  } else if (now >= announce) {
-    calculatedProgress = 100;
-  } else {
-    calculatedProgress = Math.round(((now - start) / (announce - start)) * 100);
-  }
+  // Use backend-calculated progress and phase directly (trust the backend)
+  // The backend now calculates progress based on the current active schedule's dates
+  const progress = typeof progressPercentage === 'number' ? progressPercentage :
+    (now <= start ? 5 : now >= announce ? 100 : Math.round(((now - start) / (announce - start)) * 100));
 
-  const progress = typeof inputProgress === 'number' ? Math.max(inputProgress, calculatedProgress) : calculatedProgress;
-
-  // Derive phase
-  let phase = inputPhase;
-  if (!phase) {
-    if (now < mid) phase = 'PRE_MID';
-    else if (now < final) phase = 'MID_TO_FINAL';
-    else phase = 'COMPLETED';
-  }
+  const phase = currentPhase ||
+    (now < mid ? 'PRE_MID' : now < final ? 'MID_TO_FINAL' : 'COMPLETED');
 
   const formatDate = (d: string | Date | number) => {
     if (!d) return '-';
