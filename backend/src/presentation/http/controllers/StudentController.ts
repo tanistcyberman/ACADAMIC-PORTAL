@@ -201,7 +201,24 @@ export class StudentController {
       ? Math.round((evaluatedGrades.reduce((sum, r) => sum + r.totalScore!, 0) / evaluatedGrades.length) * 100) / 100
       : null;
 
-    const overallStatus = averageScore !== null ? (averageScore >= 50.0 ? 'PASSED' : 'FAILED') : 'PENDING';
+    // Determine overall status considering partial marks
+    let overallStatus: string;
+    if (averageScore !== null) {
+      overallStatus = averageScore >= 50.0 ? 'PASSED' : 'FAILED';
+    } else {
+      // Check for partial marks
+      const hasMidEntered = reportEntries.some(r => r.passStatus === 'MID_ENTERED');
+      const hasFinalEntered = reportEntries.some(r => r.passStatus === 'FINAL_ENTERED');
+      if (hasMidEntered && hasFinalEntered) {
+        overallStatus = 'PENDING'; // Both partial but no complete grades
+      } else if (hasMidEntered) {
+        overallStatus = 'MID_ENTERED';
+      } else if (hasFinalEntered) {
+        overallStatus = 'FINAL_ENTERED';
+      } else {
+        overallStatus = 'PENDING';
+      }
+    }
 
     return {
       student,
