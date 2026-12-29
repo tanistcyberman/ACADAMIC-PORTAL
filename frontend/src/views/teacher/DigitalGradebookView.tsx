@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { teacherApi } from '../../services/api';
 import { 
@@ -9,7 +9,9 @@ import {
   Clock, 
   Loader2,
   AlertCircle,
-  User
+  User,
+  Search,
+  X
 } from 'lucide-react';
 
 interface GradeRow {
@@ -38,12 +40,15 @@ export const DigitalGradebookView: React.FC = () => {
   const [loadingStudents, setLoadingStudents] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     loadMyCourses();
   }, []);
 
   useEffect(() => {
+    setSearchQuery('');
     if (selectedCourseId) {
       loadCourseStudents(selectedCourseId);
     } else {
@@ -148,6 +153,30 @@ export const DigitalGradebookView: React.FC = () => {
 
   const selectedCourse = courses.find(c => c.id === selectedCourseId);
   const dirtyCount = gradeRows.filter(r => r.isDirty).length;
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredRows = normalizedQuery
+    ? gradeRows.filter(r => {
+        const nameEn = (r.fullName || '').toLowerCase();
+        const nameAm = (r.fullNameAmharic || '').toLowerCase();
+        const code = (r.studentCode || '').toLowerCase();
+        return (
+          nameEn.includes(normalizedQuery) ||
+          nameAm.includes(normalizedQuery) ||
+          code.includes(normalizedQuery)
+        );
+      })
+    : gradeRows;
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSearchQuery(prev => prev.trim());
+    searchInputRef.current?.focus();
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery('');
+    searchInputRef.current?.focus();
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
@@ -255,12 +284,58 @@ export const DigitalGradebookView: React.FC = () => {
 
           {/* Dynamic Data Grid / Mobile Cards */}
           <div className="bg-white dark:bg-[#111a2e] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-colors">
-            <div className="p-4 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-slate-500 dark:text-slate-400 gap-2 font-['Noto_Sans_Ethiopic']">
-              <span className="italic">{t('teacher.gradebook.autoCalcNote')}</span>
-              <span className="font-semibold text-slate-900 dark:text-slate-200">
-                {isAmharic ? 'ጠቅላላ የተመዘገቡ ተማሪዎች:' : 'Total Enrolled Students:'}{' '}
-                <span className="font-mono font-bold text-slate-900 dark:text-white ml-1">{gradeRows.length}</span>
-              </span>
+            <div className="p-4 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 space-y-3 font-['Noto_Sans_Ethiopic']">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-slate-500 dark:text-slate-400 gap-2">
+                <span className="italic">{t('teacher.gradebook.autoCalcNote')}</span>
+                <span className="font-semibold text-slate-900 dark:text-slate-200">
+                  {normalizedQuery ? (
+                    <>
+                      {isAmharic ? 'ውጤቶች:' : 'Showing:'}{' '}
+                      <span className="font-mono font-bold text-[#d4af37] ml-1">{filteredRows.length}</span>
+                      <span className="mx-1 text-slate-400">/</span>
+                      <span className="font-mono font-bold text-slate-900 dark:text-white">{gradeRows.length}</span>
+                    </>
+                  ) : (
+                    <>
+                      {isAmharic ? 'ጠቅላላ የተመዘገቡ ተማሪዎች:' : 'Total Enrolled Students:'}{' '}
+                      <span className="font-mono font-bold text-slate-900 dark:text-white ml-1">{gradeRows.length}</span>
+                    </>
+                  )}
+                </span>
+              </div>
+
+              <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 w-full sm:max-w-md">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t('teacher.gradebook.searchPlaceholder')}
+                    aria-label={t('teacher.gradebook.searchPlaceholder')}
+                    className="w-full pl-9 pr-8 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37] transition-colors"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={handleClearSearch}
+                      className="p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 absolute right-2 top-1/2 -translate-y-1/2 transition-colors"
+                      aria-label={t('teacher.gradebook.clearSearch')}
+                      title={t('teacher.gradebook.clearSearch')}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 dark:bg-[#d4af37] dark:hover:bg-[#c49f2e] text-white dark:text-navy-950 text-xs sm:text-sm font-semibold shadow-sm transition-colors duration-150 shrink-0"
+                >
+                  <Search className="w-4 h-4 text-[#d4af37] dark:text-navy-950" />
+                  <span>{t('teacher.gradebook.searchBtn')}</span>
+                </button>
+              </form>
             </div>
 
             {loadingStudents ? (
@@ -274,11 +349,24 @@ export const DigitalGradebookView: React.FC = () => {
               <div className="py-16 text-center text-slate-400 font-medium text-xs sm:text-sm font-['Noto_Sans_Ethiopic']">
                 {isAmharic ? 'በዚህ ክፍል ውስጥ የተመዘገበ ተማሪ አልተገኘም' : 'No students found enrolled for this course.'}
               </div>
+            ) : filteredRows.length === 0 ? (
+              <div className="py-16 text-center text-slate-400 font-medium text-xs sm:text-sm font-['Noto_Sans_Ethiopic'] space-y-3">
+                <Search className="w-7 h-7 mx-auto text-slate-300 dark:text-slate-600" />
+                <p>{t('teacher.gradebook.noSearchResults', { query: searchQuery.trim() })}</p>
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>{t('teacher.gradebook.clearSearch')}</span>
+                </button>
+              </div>
             ) : (
               <>
                 {/* Mobile Cards View (< 768px screens) */}
                 <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800 p-3 sm:p-4 space-y-4">
-                  {gradeRows.map((row) => (
+                  {filteredRows.map((row) => (
                     <div 
                       key={row.studentId}
                       className={`p-4 rounded-xl border transition-colors ${
@@ -392,7 +480,7 @@ export const DigitalGradebookView: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {gradeRows.map((row) => (
+                      {filteredRows.map((row) => (
                         <tr 
                           key={row.studentId} 
                           className={`hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors ${

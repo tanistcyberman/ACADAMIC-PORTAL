@@ -112,7 +112,11 @@
       "colSize": "መጠን",
       "colDate": "የተጫነበት ቀን",
       "colActions": "እርምጃዎች",
-      "delete": "ሰርዝ"
+      "delete": "ሰርዝ",
+      "searchPlaceholder": "ማቴሪያል በርዕስ ወይም በፋይል ስም ይፈልጉ...",
+      "searchBtn": "ፈልግ",
+      "clearSearch": "ፍለጋውን አጽዳ",
+      "noSearchResults": "\"{{query}}\" የሚል ማቴሪያል አልተገኘም።"
     },
     "gradebook": {
       "title": "ዲጂታል የውጤት መመዝገቢያ ሰሌዳ",
@@ -126,7 +130,11 @@
       "colTotal": "አጠቃላይ ውጤት (100%)",
       "colStatus": "ሁኔታ",
       "saveAll": "ሁሉንም ውጤቶች መዝግብ",
-      "autoCalcNote": "* አጠቃላይ ውጤት እና የማለፍ ሁኔታ በራስ-ሰር ይሰላል"
+      "autoCalcNote": "* አጠቃላይ ውጤት እና የማለፍ ሁኔታ በራስ-ሰር ይሰላል",
+      "searchPlaceholder": "ተማሪን በስም ወይም በመለያ ኮድ ይፈልጉ...",
+      "searchBtn": "ፈልግ",
+      "clearSearch": "ፍለጋውን አጽዳ",
+      "noSearchResults": "\"{{query}}\" የሚል ተማሪ አልተገኘም።"
     }
   },
   "student": {

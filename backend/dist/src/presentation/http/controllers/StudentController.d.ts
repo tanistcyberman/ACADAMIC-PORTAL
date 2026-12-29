@@ -29,7 +29,7 @@ export declare class StudentController {
             midExamDate: Date;
             finalExamDate: Date;
             progressPercentage: number;
-            currentPhase: string;
+            currentPhase: "PRE_MID" | "MID_TO_FINAL" | "COMPLETED";
         };
     }>;
     getTimeline(req: any): Promise<import("../../../domain/entities/Schedule").Schedule[]>;

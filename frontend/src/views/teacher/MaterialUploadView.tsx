@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { teacherApi } from '../../services/api';
 import { 
@@ -10,7 +10,9 @@ import {
   Clock,
   Loader2,
   HardDrive,
-  AlertCircle
+  AlertCircle,
+  Search,
+  X
 } from 'lucide-react';
 
 export const MaterialUploadView: React.FC = () => {
@@ -28,12 +30,15 @@ export const MaterialUploadView: React.FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState<boolean>(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     loadMyCourses();
   }, []);
 
   useEffect(() => {
+    setSearchQuery('');
     if (selectedCourseId) {
       loadMaterials();
     } else {
@@ -138,6 +143,32 @@ export const MaterialUploadView: React.FC = () => {
   };
 
   const selectedCourse = courses.find(c => c.id === selectedCourseId);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredMaterials = normalizedQuery
+    ? materials.filter((mat) => {
+        const title = (mat.title || '').toLowerCase();
+        const titleAm = (mat.titleAmharic || '').toLowerCase();
+        const fileName = (mat.fileName || '').toLowerCase();
+        const desc = (mat.description || '').toLowerCase();
+        return (
+          title.includes(normalizedQuery) ||
+          titleAm.includes(normalizedQuery) ||
+          fileName.includes(normalizedQuery) ||
+          desc.includes(normalizedQuery)
+        );
+      })
+    : materials;
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSearchQuery(prev => prev.trim());
+    searchInputRef.current?.focus();
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery('');
+    searchInputRef.current?.focus();
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
@@ -297,25 +328,73 @@ export const MaterialUploadView: React.FC = () => {
 
           {/* Uploaded Materials List Card */}
           <div className="lg:col-span-2 bg-white dark:bg-[#111a2e] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm transition-colors">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-4 border-b border-slate-100 dark:border-slate-800 gap-2">
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 font-['Noto_Sans_Ethiopic']">
-                <FileText className="w-4 h-4 text-[#d4af37]" />
-                <span>{t('teacher.materials.uploadedList')}</span>
-              </h3>
-              {selectedCourse && (
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                  {selectedCourse.gradeLevel}ኛ ክፍል • {selectedCourse.code} ({materials.length} {isAmharic ? 'ሰነዶች' : 'files'})
-                </span>
-              )}
+            <div className="pb-4 mb-4 border-b border-slate-100 dark:border-slate-800 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 font-['Noto_Sans_Ethiopic']">
+                  <FileText className="w-4 h-4 text-[#d4af37]" />
+                  <span>{t('teacher.materials.uploadedList')}</span>
+                </h3>
+                {selectedCourse && (
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                    {selectedCourse.gradeLevel}ኛ ክፍል • {selectedCourse.code} ({normalizedQuery ? `${filteredMaterials.length}/${materials.length}` : materials.length} {isAmharic ? 'ሰነዶች' : 'files'})
+                  </span>
+                )}
+              </div>
+
+              <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 w-full sm:max-w-md font-['Noto_Sans_Ethiopic']">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t('teacher.materials.searchPlaceholder')}
+                    aria-label={t('teacher.materials.searchPlaceholder')}
+                    className="w-full pl-9 pr-8 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37] transition-colors"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={handleClearSearch}
+                      className="p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 absolute right-2 top-1/2 -translate-y-1/2 transition-colors"
+                      aria-label={t('teacher.materials.clearSearch')}
+                      title={t('teacher.materials.clearSearch')}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 dark:bg-[#d4af37] dark:hover:bg-[#c49f2e] text-white dark:text-navy-950 text-xs sm:text-sm font-semibold shadow-sm transition-colors duration-150 shrink-0"
+                >
+                  <Search className="w-4 h-4 text-[#d4af37] dark:text-navy-950" />
+                  <span>{t('teacher.materials.searchBtn')}</span>
+                </button>
+              </form>
             </div>
 
             {materials.length === 0 ? (
               <div className="py-16 text-center text-slate-400 text-xs sm:text-sm font-medium font-['Noto_Sans_Ethiopic']">
                 {isAmharic ? 'ለዚህ ኮርስ የተጫነ ማቴሪያል የለም' : 'No materials uploaded for this course yet.'}
               </div>
+            ) : filteredMaterials.length === 0 ? (
+              <div className="py-16 text-center text-slate-400 text-xs sm:text-sm font-medium font-['Noto_Sans_Ethiopic'] space-y-3">
+                <Search className="w-7 h-7 mx-auto text-slate-300 dark:text-slate-600" />
+                <p>{t('teacher.materials.noSearchResults', { query: searchQuery.trim() })}</p>
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>{t('teacher.materials.clearSearch')}</span>
+                </button>
+              </div>
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                {materials.map((mat) => (
+                {filteredMaterials.map((mat) => (
                   <div key={mat.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group">
                     <div className="flex items-start gap-3">
                       <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[#d4af37] shrink-0">

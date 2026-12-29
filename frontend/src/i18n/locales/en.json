@@ -112,7 +112,11 @@
       "colSize": "Size",
       "colDate": "Date",
       "colActions": "Actions",
-      "delete": "Delete"
+      "delete": "Delete",
+      "searchPlaceholder": "Search material by title or filename...",
+      "searchBtn": "Search",
+      "clearSearch": "Clear search",
+      "noSearchResults": "No materials match \"{{query}}\"."
     },
     "gradebook": {
       "title": "Digital Gradebook",
@@ -126,7 +130,11 @@
       "colTotal": "Total Score (100%)",
       "colStatus": "Status",
       "saveAll": "Save Gradebook Entries",
-      "autoCalcNote": "* Total Score and Pass/Fail status are dynamically calculated"
+      "autoCalcNote": "* Total Score and Pass/Fail status are dynamically calculated",
+      "searchPlaceholder": "Search student by name or code...",
+      "searchBtn": "Search",
+      "clearSearch": "Clear search",
+      "noSearchResults": "No students match \"{{query}}\"."
     }
   },
   "student": {
