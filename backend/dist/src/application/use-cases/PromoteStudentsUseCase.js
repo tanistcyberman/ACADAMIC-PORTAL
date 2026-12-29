@@ -40,6 +40,7 @@ class PromoteStudentsUseCase {
                 fullName: student.fullName,
                 fullNameAmharic: student.fullNameAmharic,
                 previousGrade: student.gradeLevel,
+                section: student.gradeLevel === 9 ? student.section : null,
                 newGrade: targetGrade,
                 averageScore,
                 passed,

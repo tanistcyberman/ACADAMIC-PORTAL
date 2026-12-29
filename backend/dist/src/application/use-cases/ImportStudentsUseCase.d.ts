@@ -6,7 +6,7 @@ export interface CSVStudentRow {
     fullNameAmharic: string;
     gradeLevel: number;
     gender: 'M' | 'F';
-    section?: string;
+    section?: string | null;
     phoneNumber?: string;
 }
 export interface RowValidationResult {
@@ -30,7 +30,7 @@ export interface RegisterSingleStudentDto {
     gradeLevel: number;
     gender: 'M' | 'F';
     phoneNumber: string;
-    section?: string;
+    section?: string | null;
 }
 export declare class ImportStudentsUseCase {
     private readonly studentRepo;

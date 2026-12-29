@@ -1,5 +1,6 @@
 import React from 'react';
 import { Award, Printer, X, Shield, CheckCircle2 } from 'lucide-react';
+import { formatSectionLabel, hasGrade9Section } from '../utils/section';
 
 interface StudentCertificateModalProps {
   isOpen: boolean;
@@ -9,6 +10,7 @@ interface StudentCertificateModalProps {
     fullNameAmharic: string;
     studentCode: string;
     gradeLevel: number;
+    section?: string | null;
     status: string;
   };
   averageScore: number;
@@ -127,7 +129,7 @@ export const StudentCertificateModal: React.FC<StudentCertificateModalProps> = (
                   <span className="font-extrabold text-navy-950 text-base bg-amber-100/70 px-2 py-0.5 rounded-md border border-[#d4af37]/60">
                     {averageScore}%
                   </span>{' '}
-                  በማስመዝገብ የ<span className="font-black text-navy-950">{student.gradeLevel}ኛ ክፍል</span> ትምህርቱን/ቷን በከፍተኛ ውጤት አጠናቆ/ቃ ወደ{' '}
+                  በማስመዝገብ የ<span className="font-black text-navy-950">{student.gradeLevel}ኛ ክፍል{hasGrade9Section(student.gradeLevel, student.section) ? ` (${formatSectionLabel(student.gradeLevel, student.section)})` : ''}</span> ትምህርቱን/ቷን በከፍተኛ ውጤት አጠናቆ/ቃ ወደ{' '}
                   <span className="font-black text-[#996515] text-sm sm:text-base underline decoration-[#d4af37] decoration-2">
                     {nextGrade}ኛ ክፍል
                   </span>{' '}

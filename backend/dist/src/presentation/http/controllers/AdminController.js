@@ -28,6 +28,9 @@ const PostgresStudentRepo_1 = require("../../../infrastructure/database/postgres
 const PostgresUserRepo_1 = require("../../../infrastructure/database/postgres/PostgresUserRepo");
 const PostgresComplaintRepo_1 = require("../../../infrastructure/database/postgres/PostgresComplaintRepo");
 const User_1 = require("../../../domain/entities/User");
+const Student_1 = require("../../../domain/entities/Student");
+const phone_1 = require("../../../domain/utils/phone");
+const section_1 = require("../../../domain/utils/section");
 let AdminController = class AdminController {
     constructor(masterScheduleUseCase, importStudentsUseCase, exportGradesUseCase, promoteStudentsUseCase, courseRepo, studentRepo, userRepo, complaintRepo) {
         this.masterScheduleUseCase = masterScheduleUseCase;
@@ -146,7 +149,10 @@ let AdminController = class AdminController {
         if (!rawPhoneNumber) {
             throw new common_1.BadRequestException('የተማሪው ስልክ ቁጥር ያስፈልጋል (Student phone number is required)');
         }
-        const section = (dto?.section ?? '1').toString().trim() || '1';
+        const sectionResult = (0, section_1.validateAndNormalizeSection)(gradeLevel, dto?.section);
+        if (sectionResult.error) {
+            throw new common_1.BadRequestException(sectionResult.error);
+        }
         try {
             const student = await this.importStudentsUseCase.registerSingleStudent({
                 fullName: fullNameEn,
@@ -154,7 +160,7 @@ let AdminController = class AdminController {
                 gradeLevel,
                 gender,
                 phoneNumber: rawPhoneNumber,
-                section,
+                section: sectionResult.section,
             });
             return {
                 success: true,
@@ -168,6 +174,78 @@ let AdminController = class AdminController {
             }
             throw new common_1.BadRequestException(err?.message || 'ተማሪውን መመዝገብ አልተቻለም');
         }
+    }
+    async updateStudent(id, dto) {
+        const existing = await this.studentRepo.findById(id);
+        if (!existing) {
+            throw new common_1.NotFoundException('ተማሪው አልተገኘም (Student not found)');
+        }
+        const rawFullNameEn = (dto?.fullNameEn ??
+            dto?.full_name_en ??
+            dto?.fullName ??
+            dto?.full_name);
+        const rawFullNameAm = (dto?.fullNameAm ??
+            dto?.full_name_am ??
+            dto?.fullNameAmharic ??
+            dto?.full_name_amharic);
+        const fullName = rawFullNameEn !== undefined ? String(rawFullNameEn).trim() : existing.fullName;
+        const fullNameAmharic = rawFullNameAm !== undefined ? String(rawFullNameAm).trim() : existing.fullNameAmharic;
+        if (!fullName && !fullNameAmharic) {
+            throw new common_1.BadRequestException('የተማሪው ሙሉ ስም ያስፈልጋል (Student full name is required)');
+        }
+        const rawGrade = dto?.gradeLevel ?? dto?.grade_level;
+        const gradeLevel = rawGrade !== undefined ? Number(rawGrade) : existing.gradeLevel;
+        if (isNaN(gradeLevel) || gradeLevel < 4 || gradeLevel > 10) {
+            throw new common_1.BadRequestException('ክፍል ከ 4 እስከ 10 መሆን አለበት (Grade level must be between 4 and 10)');
+        }
+        let gender = existing.gender;
+        if (dto?.gender !== undefined) {
+            const rawGender = String(dto.gender).trim().toUpperCase();
+            gender =
+                rawGender === 'F' || rawGender === 'FEMALE' || rawGender === 'ሴ' || rawGender === 'ሴት'
+                    ? 'F'
+                    : 'M';
+        }
+        let phoneNumber = existing.phoneNumber;
+        const rawPhone = dto?.phoneNumber ?? dto?.phone_number ?? dto?.phone;
+        if (rawPhone !== undefined) {
+            const cleanPhone = String(rawPhone).trim();
+            if (cleanPhone) {
+                const normalizedPhone = (0, phone_1.normalizeEthiopianPhone)(cleanPhone);
+                if (!normalizedPhone || !/^0[79]\d{8}$/.test(normalizedPhone)) {
+                    throw new common_1.BadRequestException('ትክክለኛ የኢትዮጵያ ስልክ ቁጥር ያስገቡ (ለምሳሌ፡ 0911223344)');
+                }
+                const byPhone = await this.studentRepo.findByPhone(normalizedPhone);
+                if (byPhone && byPhone.id !== existing.id) {
+                    throw new common_1.ConflictException('በዚህ ስልክ ቁጥር የተመዘገበ ተማሪ ቀድሞ አለ (A student with this phone number already exists)');
+                }
+                phoneNumber = normalizedPhone;
+            }
+            else {
+                phoneNumber = undefined;
+            }
+        }
+        const hasSectionField = Object.prototype.hasOwnProperty.call(dto || {}, 'section');
+        const candidateSection = gradeLevel !== 9
+            ? null
+            : hasSectionField
+                ? dto.section
+                : existing.section;
+        const sectionResult = (0, section_1.validateAndNormalizeSection)(gradeLevel, candidateSection);
+        if (sectionResult.error) {
+            throw new common_1.BadRequestException(sectionResult.error);
+        }
+        const allowedStatuses = ['ACTIVE', 'PROMOTED', 'RETAINED', 'GRADUATED'];
+        const status = dto?.status && allowedStatuses.includes(dto.status)
+            ? dto.status
+            : existing.status;
+        const updated = new Student_1.Student(existing.id, existing.studentCode, fullName || fullNameAmharic, fullNameAmharic || fullName, gradeLevel, gender, sectionResult.section, status, existing.createdAt, phoneNumber);
+        const saved = await this.studentRepo.save(updated);
+        return {
+            success: true,
+            message: 'የተማሪው መረጃ በተሳካ ሁኔታ ተሻሽሏል',
+            student: saved,
+        };
     }
     async previewCsv(file, csvText) {
         let content = csvText;
@@ -291,6 +369,14 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "createStudent", null);
+__decorate([
+    (0, common_1.Patch)('students/:id'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "updateStudent", null);
 __decorate([
     (0, common_1.Post)('students/preview-csv'),
     (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('file')),

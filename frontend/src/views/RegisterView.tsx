@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import { GRADE_9_SECTION_OPTIONS } from '../utils/section';
 import { Lock, User, Phone, AlertCircle, Loader2, CheckCircle2, ArrowLeft, Shield } from 'lucide-react';
 
 export const RegisterView: React.FC = () => {
@@ -15,6 +16,7 @@ export const RegisterView: React.FC = () => {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [role, setRole] = useState<'STUDENT' | 'TEACHER'>('STUDENT');
   const [gradeLevel, setGradeLevel] = useState<number>(4);
+  const [section, setSection] = useState<string>('');
   const [gender, setGender] = useState<'M' | 'F'>('M');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -60,6 +62,7 @@ export const RegisterView: React.FC = () => {
         password: password.trim(),
         role,
         gradeLevel: role === 'STUDENT' ? gradeLevel : undefined,
+        section: role === 'STUDENT' && gradeLevel === 9 ? (section || null) : null,
         gender: role === 'STUDENT' ? gender : undefined,
       });
 
@@ -215,34 +218,60 @@ export const RegisterView: React.FC = () => {
 
           {/* Grade level & gender selector if Student */}
           {role === 'STUDENT' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  ክፍል ይምረጡ (Select Grade: 4–10)
-                </label>
-                <select
-                  value={gradeLevel}
-                  onChange={(e) => setGradeLevel(Number(e.target.value))}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-gold-500/50 text-sm font-semibold transition-colors"
-                >
-                  {[4, 5, 6, 7, 8, 9, 10].map(g => (
-                    <option key={g} value={g}>{g}ኛ ክፍል (Grade {g})</option>
-                  ))}
-                </select>
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    ክፍል ይምረጡ (Select Grade: 4–10)
+                  </label>
+                  <select
+                    value={gradeLevel}
+                    onChange={(e) => {
+                      const nextGrade = Number(e.target.value);
+                      setGradeLevel(nextGrade);
+                      setSection(nextGrade === 9 ? 'B' : '');
+                    }}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-gold-500/50 text-sm font-semibold transition-colors"
+                  >
+                    {[4, 5, 6, 7, 8, 9, 10].map(g => (
+                      <option key={g} value={g}>{g}ኛ ክፍል (Grade {g})</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    ጾታ (Gender)
+                  </label>
+                  <select
+                    value={gender}
+                    onChange={(e) => setGender(e.target.value === 'F' ? 'F' : 'M')}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-gold-500/50 text-sm font-semibold transition-colors"
+                  >
+                    <option value="M">ወንድ (Male)</option>
+                    <option value="F">ሴት (Female)</option>
+                  </select>
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  ጾታ (Gender)
-                </label>
-                <select
-                  value={gender}
-                  onChange={(e) => setGender(e.target.value === 'F' ? 'F' : 'M')}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-gold-500/50 text-sm font-semibold transition-colors"
-                >
-                  <option value="M">ወንድ (Male)</option>
-                  <option value="F">ሴት (Female)</option>
-                </select>
-              </div>
+
+              {gradeLevel === 9 && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    ሴክሽን (Section - Grade 9 only)
+                  </label>
+                  <select
+                    value={section}
+                    onChange={(e) => setSection(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-gold-500/50 text-sm font-semibold transition-colors"
+                  >
+                    {GRADE_9_SECTION_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        9{opt} ({opt})
+                      </option>
+                    ))}
+                    <option value="">{i18n.language === 'am' ? 'ምንም (አማራጭ)' : 'None (optional)'}</option>
+                  </select>
+                </div>
+              )}
             </div>
           )}
 

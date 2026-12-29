@@ -3,6 +3,7 @@ import { StudentRepositoryPort } from '../../../application/ports/out/StudentRep
 import { Student, StudentStatus } from '../../../domain/entities/Student';
 import { DatabaseService } from './DatabaseService';
 import { normalizeEthiopianPhone } from '../../../domain/utils/phone';
+import { normalizeStudentSection } from '../../../domain/utils/section';
 
 @Injectable()
 export class PostgresStudentRepo implements StudentRepositoryPort {
@@ -65,7 +66,7 @@ export class PostgresStudentRepo implements StudentRepositoryPort {
       student.gradeLevel,
       student.gender,
       student.phoneNumber || null,
-      student.section,
+      normalizeStudentSection(student.gradeLevel, student.section),
       student.status,
       student.createdAt
     ]);
@@ -82,20 +83,25 @@ export class PostgresStudentRepo implements StudentRepositoryPort {
 
   public async updateGradeAndStatus(id: string, gradeLevel: number, status: string): Promise<void> {
     await this.db.query(
-      'UPDATE students SET grade_level = $1, status = $2 WHERE id = $3',
+      `UPDATE students
+       SET grade_level = $1,
+           status = $2,
+           section = CASE WHEN $1 = 9 THEN section ELSE NULL END
+       WHERE id = $3`,
       [gradeLevel, status, id]
     );
   }
 
   private mapRow(row: any): Student {
+    const gradeLevel = parseInt(row.grade_level || row.gradeLevel, 10);
     return new Student(
       row.id,
       row.student_code || row.studentCode,
       row.full_name || row.fullName,
       row.full_name_amharic || row.fullNameAmharic,
-      parseInt(row.grade_level || row.gradeLevel, 10),
+      gradeLevel,
       row.gender,
-      row.section || '1',
+      normalizeStudentSection(gradeLevel, row.section),
       (row.status as StudentStatus) || 'ACTIVE',
       new Date(row.created_at || row.createdAt || Date.now()),
       row.phone_number || row.phoneNumber || ''

@@ -5,6 +5,7 @@ import { studentApi } from '../../services/api';
 import { AcademicTimeline } from '../../components/AcademicTimeline';
 import { MasterPlanYearlyCards } from '../../components/MasterPlanYearlyCards';
 import { StudentComplaintChatModal } from '../../components/StudentComplaintChatModal';
+import { formatSectionLabel, hasGrade9Section } from '../../utils/section';
 import { 
   GraduationCap, 
   BookOpen, 
@@ -74,9 +75,16 @@ export const StudentDashboard: React.FC = () => {
               </span>
             </h1>
 
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-['Noto_Sans_Ethiopic']">
-              {t('student.dashboard.gradeLevel', { grade: student?.gradeLevel || 4 })} • {isAmharic ? 'የተማሪ መለያ:' : 'Student Code:'}{' '}
-              <span className="font-mono font-bold text-slate-900 dark:text-slate-100">{student?.studentCode}</span>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-['Noto_Sans_Ethiopic'] flex flex-wrap items-center gap-2">
+              <span>{t('student.dashboard.gradeLevel', { grade: student?.gradeLevel || 4 })}</span>
+              {hasGrade9Section(student?.gradeLevel, student?.section) && (
+                <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700/70">
+                  {formatSectionLabel(student?.gradeLevel, student?.section)}
+                </span>
+              )}
+              <span>• {isAmharic ? 'የተማሪ መለያ:' : 'Student Code:'}{' '}
+                <span className="font-mono font-bold text-slate-900 dark:text-slate-100">{student?.studentCode}</span>
+              </span>
             </p>
           </div>
 

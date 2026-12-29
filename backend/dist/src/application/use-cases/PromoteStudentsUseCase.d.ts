@@ -6,6 +6,7 @@ export interface PromotionCandidateSummary {
     fullName: string;
     fullNameAmharic: string;
     previousGrade: number;
+    section: string | null;
     newGrade: number;
     averageScore: number;
     passed: boolean;

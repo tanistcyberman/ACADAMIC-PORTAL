@@ -41,6 +41,7 @@ class ExportGradesUseCase {
                 fullName: student.fullName,
                 fullNameAmharic: student.fullNameAmharic,
                 gradeLevel: student.gradeLevel,
+                section: student.gradeLevel === 9 ? student.section : null,
                 courses: courseList,
                 overallAverage: avg,
                 overallStatus
@@ -55,6 +56,7 @@ class ExportGradesUseCase {
             'ሙሉ ስም / Full Name (Amharic)',
             'Full Name (English)',
             'ክፍል / Grade',
+            'ሴክሽን / Section',
             'አማካይ ውጤት / Average Score',
             'ውጤት ሁኔታ / Status',
             'የትምህርት ውጤቶች ዝርዝር / Course Breakdown'
@@ -65,11 +67,13 @@ class ExportGradesUseCase {
                 .map(c => `${c.courseNameAmharic || c.courseName}: ${c.totalScore ?? 'N/A'}`)
                 .join('; ');
             const statusAmharic = row.overallStatus === 'PASSED' ? 'አልፏል / Passed' : (row.overallStatus === 'FAILED' ? 'ወድቋል / Failed' : 'በሂደት / Pending');
+            const sectionLabel = row.gradeLevel === 9 && row.section ? `9${row.section}` : '';
             const fields = [
                 `"${row.studentCode}"`,
                 `"${row.fullNameAmharic.replace(/"/g, '""')}"`,
                 `"${row.fullName.replace(/"/g, '""')}"`,
                 `"${row.gradeLevel}"`,
+                `"${sectionLabel}"`,
                 `"${row.overallAverage}%"`,
                 `"${statusAmharic}"`,
                 `"${courseSummary.replace(/"/g, '""')}"`
@@ -85,6 +89,7 @@ class ExportGradesUseCase {
                 'ሙሉ ስም (Amharic)': row.fullNameAmharic,
                 'Full Name (English)': row.fullName,
                 'ክፍል (Grade)': row.gradeLevel,
+                'ሴክሽን (Section)': row.gradeLevel === 9 && row.section ? `9${row.section}` : '',
                 'አማካይ ውጤት (Average %)': row.overallAverage,
                 'ውሳኔ (Status)': row.overallStatus === 'PASSED' ? 'አልፏል (PASSED)' : (row.overallStatus === 'FAILED' ? 'ወድቋል (FAILED)' : 'በሂደት (PENDING)')
             };

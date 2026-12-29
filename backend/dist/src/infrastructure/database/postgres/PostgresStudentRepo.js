@@ -14,6 +14,7 @@ const common_1 = require("@nestjs/common");
 const Student_1 = require("../../../domain/entities/Student");
 const DatabaseService_1 = require("./DatabaseService");
 const phone_1 = require("../../../domain/utils/phone");
+const section_1 = require("../../../domain/utils/section");
 let PostgresStudentRepo = class PostgresStudentRepo {
     constructor(db) {
         this.db = db;
@@ -65,7 +66,7 @@ let PostgresStudentRepo = class PostgresStudentRepo {
             student.gradeLevel,
             student.gender,
             student.phoneNumber || null,
-            student.section,
+            (0, section_1.normalizeStudentSection)(student.gradeLevel, student.section),
             student.status,
             student.createdAt
         ]);
@@ -78,10 +79,15 @@ let PostgresStudentRepo = class PostgresStudentRepo {
         return students;
     }
     async updateGradeAndStatus(id, gradeLevel, status) {
-        await this.db.query('UPDATE students SET grade_level = $1, status = $2 WHERE id = $3', [gradeLevel, status, id]);
+        await this.db.query(`UPDATE students
+       SET grade_level = $1,
+           status = $2,
+           section = CASE WHEN $1 = 9 THEN section ELSE NULL END
+       WHERE id = $3`, [gradeLevel, status, id]);
     }
     mapRow(row) {
-        return new Student_1.Student(row.id, row.student_code || row.studentCode, row.full_name || row.fullName, row.full_name_amharic || row.fullNameAmharic, parseInt(row.grade_level || row.gradeLevel, 10), row.gender, row.section || '1', row.status || 'ACTIVE', new Date(row.created_at || row.createdAt || Date.now()), row.phone_number || row.phoneNumber || '');
+        const gradeLevel = parseInt(row.grade_level || row.gradeLevel, 10);
+        return new Student_1.Student(row.id, row.student_code || row.studentCode, row.full_name || row.fullName, row.full_name_amharic || row.fullNameAmharic, gradeLevel, row.gender, (0, section_1.normalizeStudentSection)(gradeLevel, row.section), row.status || 'ACTIVE', new Date(row.created_at || row.createdAt || Date.now()), row.phone_number || row.phoneNumber || '');
     }
 };
 exports.PostgresStudentRepo = PostgresStudentRepo;

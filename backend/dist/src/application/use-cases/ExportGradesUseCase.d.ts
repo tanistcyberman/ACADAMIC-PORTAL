@@ -6,6 +6,7 @@ export interface ConsolidatedGradeRow {
     fullName: string;
     fullNameAmharic: string;
     gradeLevel: number;
+    section: string | null;
     courses: {
         courseCode: string;
         courseName: string;

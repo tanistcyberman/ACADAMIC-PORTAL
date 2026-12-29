@@ -5,6 +5,7 @@ const Student_1 = require("../../domain/entities/Student");
 const User_1 = require("../../domain/entities/User");
 const phone_1 = require("../../domain/utils/phone");
 const studentCode_1 = require("../../domain/utils/studentCode");
+const section_1 = require("../../domain/utils/section");
 const bcrypt = require("bcryptjs");
 class DuplicatePhoneError extends Error {
     constructor(message) {
@@ -35,7 +36,12 @@ class ImportStudentsUseCase {
         const gradeLevel = parseInt((row.gradeLevel || row['Grade'] || row['ክፍል'] || '').toString().trim(), 10);
         const rawGender = (row.gender || row['ጾታ'] || row['Gender'] || '').toString().trim().toUpperCase();
         const gender = (rawGender === 'F' || rawGender === 'ሴ' || rawGender === 'FEMALE') ? 'F' : 'M';
-        const section = (row.section || row['Section'] || row['ክፍል ክፍል'] || '1').toString().trim();
+        const rawSection = (row.section ??
+            row['Section'] ??
+            row['SECTION'] ??
+            row['ሴክሽን'] ??
+            row['ክፍል ክፍል'] ??
+            '').toString().trim();
         const rawPhoneNumber = (row.phoneNumber || row['ስልክ ቁጥር'] || row['Phone Number'] || row['phone'] || '').toString().trim();
         const normalizedPhone = (0, phone_1.normalizeEthiopianPhone)(rawPhoneNumber) || rawPhoneNumber;
         if (!fullName && !fullNameAmharic) {
@@ -44,12 +50,16 @@ class ImportStudentsUseCase {
         if (isNaN(gradeLevel) || gradeLevel < 4 || gradeLevel > 10) {
             errors.push('Grade level must be between 4 and 10 / ክፍል ከ 4 እስከ 10 መሆን አለበት');
         }
+        const sectionResult = (0, section_1.validateAndNormalizeSection)(gradeLevel, rawSection);
+        if (!isNaN(gradeLevel) && gradeLevel === 9 && sectionResult.error) {
+            errors.push(sectionResult.error);
+        }
         const data = {
             fullName: fullName || fullNameAmharic,
             fullNameAmharic: fullNameAmharic || fullName,
             gradeLevel: isNaN(gradeLevel) ? 4 : gradeLevel,
             gender,
-            section: section || '1',
+            section: sectionResult.section,
             phoneNumber: normalizedPhone || undefined
         };
         return {
@@ -94,7 +104,11 @@ class ImportStudentsUseCase {
             const id = `stu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
             const studentCode = this.generateStudentCode(row.gradeLevel, existingCodes);
             const normalizedPhone = (0, phone_1.normalizeEthiopianPhone)(row.phoneNumber) || row.phoneNumber;
-            return new Student_1.Student(id, studentCode, row.fullName, row.fullNameAmharic, row.gradeLevel, row.gender, row.section || '1', 'ACTIVE', new Date(), normalizedPhone || undefined);
+            const sectionResult = (0, section_1.validateAndNormalizeSection)(row.gradeLevel, row.section);
+            if (sectionResult.error) {
+                throw new Error(sectionResult.error);
+            }
+            return new Student_1.Student(id, studentCode, row.fullName, row.fullNameAmharic, row.gradeLevel, row.gender, sectionResult.section, 'ACTIVE', new Date(), normalizedPhone || undefined);
         });
         const savedStudents = await this.studentRepo.saveMany(studentsToSave);
         if (this.userRepo) {
@@ -139,7 +153,11 @@ class ImportStudentsUseCase {
         const existingCodes = new Set(existingStudents.map(student => student.studentCode));
         const studentCode = this.generateStudentCode(dto.gradeLevel, existingCodes);
         const id = `stu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-        const student = new Student_1.Student(id, studentCode, dto.fullName.trim(), dto.fullNameAmharic.trim(), dto.gradeLevel, dto.gender, dto.section?.trim() || '1', 'ACTIVE', new Date(), normalizedPhone);
+        const sectionResult = (0, section_1.validateAndNormalizeSection)(dto.gradeLevel, dto.section);
+        if (sectionResult.error) {
+            throw new Error(sectionResult.error);
+        }
+        const student = new Student_1.Student(id, studentCode, dto.fullName.trim(), dto.fullNameAmharic.trim(), dto.gradeLevel, dto.gender, sectionResult.section, 'ACTIVE', new Date(), normalizedPhone);
         if (this.userRepo) {
             await this.createStudentUserAccount(student, normalizedPhone);
         }

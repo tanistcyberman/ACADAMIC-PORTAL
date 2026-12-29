@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { adminApi } from '../../services/api';
+import { formatSectionLabel, hasGrade9Section } from '../../utils/section';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -53,6 +54,7 @@ export const GradeExportView: React.FC = () => {
         'Full Name (Amharic)': item.fullNameAmharic,
         'Full Name (English)': item.fullName,
         'Grade Level': item.gradeLevel,
+        'Section': hasGrade9Section(item.gradeLevel, item.section) ? formatSectionLabel(item.gradeLevel, item.section) : '',
         'Overall Average (%)': item.overallAverage,
         'Academic Decision': item.overallStatus
       };
@@ -77,15 +79,30 @@ export const GradeExportView: React.FC = () => {
       15
     );
 
-    const head = [['#', 'Student Code', 'Name', 'Grade', 'Average', 'Decision']];
-    const body = data.map((item, idx) => [
-      idx + 1,
-      item.studentCode,
-      item.fullName,
-      item.gradeLevel,
-      `${item.overallAverage}%`,
-      item.overallStatus
-    ]);
+    const hasSectionColumn = data.some(item => hasGrade9Section(item.gradeLevel, item.section));
+    const head = hasSectionColumn
+      ? [['#', 'Student Code', 'Name', 'Grade', 'Section', 'Average', 'Decision']]
+      : [['#', 'Student Code', 'Name', 'Grade', 'Average', 'Decision']];
+    const body = data.map((item, idx) =>
+      hasSectionColumn
+        ? [
+            idx + 1,
+            item.studentCode,
+            item.fullName,
+            item.gradeLevel,
+            hasGrade9Section(item.gradeLevel, item.section) ? formatSectionLabel(item.gradeLevel, item.section) : '',
+            `${item.overallAverage}%`,
+            item.overallStatus
+          ]
+        : [
+            idx + 1,
+            item.studentCode,
+            item.fullName,
+            item.gradeLevel,
+            `${item.overallAverage}%`,
+            item.overallStatus
+          ]
+    );
 
     (doc as any).autoTable({
       head,
@@ -99,9 +116,10 @@ export const GradeExportView: React.FC = () => {
   };
 
   const handleExportCsv = () => {
-    let csv = '\uFEFFStudent Code,Name Amharic,Name English,Grade,Average,Decision\n';
+    let csv = '\uFEFFStudent Code,Name Amharic,Name English,Grade,Section,Average,Decision\n';
     data.forEach(item => {
-      csv += `"${item.studentCode}","${item.fullNameAmharic}","${item.fullName}",${item.gradeLevel},${item.overallAverage},"${item.overallStatus}"\n`;
+      const sectionVal = hasGrade9Section(item.gradeLevel, item.section) ? formatSectionLabel(item.gradeLevel, item.section) : '';
+      csv += `"${item.studentCode}","${item.fullNameAmharic}","${item.fullName}",${item.gradeLevel},"${sectionVal}",${item.overallAverage},"${item.overallStatus}"\n`;
     });
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -300,7 +318,14 @@ export const GradeExportView: React.FC = () => {
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-center font-['Noto_Sans_Ethiopic']">
                     <div className="bg-white dark:bg-slate-800/80 p-2 rounded-lg border border-slate-200/60 dark:border-slate-700/60">
                       <span className="text-[10px] text-slate-400 block">{isAmharic ? 'ክፍል' : 'Grade'}</span>
-                      <span className="font-bold text-slate-800 dark:text-slate-200">{row.gradeLevel}ኛ ክፍል</span>
+                      <div className="inline-flex items-center justify-center gap-1.5 flex-wrap">
+                        <span className="font-bold text-slate-800 dark:text-slate-200">{row.gradeLevel}ኛ ክፍል</span>
+                        {hasGrade9Section(row.gradeLevel, row.section) && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700/70">
+                            {formatSectionLabel(row.gradeLevel, row.section)}
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <div className="bg-white dark:bg-slate-800/80 p-2 rounded-lg border border-slate-200/60 dark:border-slate-700/60">
                       <span className="text-[10px] text-slate-400 block">{isAmharic ? 'አጠቃላይ አማካይ' : 'Overall Average'}</span>
@@ -362,9 +387,16 @@ export const GradeExportView: React.FC = () => {
                           </div>
                         </td>
                         <td className="px-4 py-3">
-                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-mono">
-                            {row.gradeLevel}ኛ ክፍል
-                          </span>
+                          <div className="inline-flex items-center gap-1.5 flex-wrap">
+                            <span className="px-2 py-0.5 rounded text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-mono">
+                              {row.gradeLevel}ኛ ክፍል
+                            </span>
+                            {hasGrade9Section(row.gradeLevel, row.section) && (
+                              <span className="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700/70">
+                                {formatSectionLabel(row.gradeLevel, row.section)}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="px-4 py-3 font-mono font-bold text-slate-900 dark:text-slate-100">
                           {row.overallAverage}%

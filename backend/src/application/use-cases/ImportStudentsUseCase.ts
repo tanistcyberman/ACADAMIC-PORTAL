@@ -4,6 +4,7 @@ import { Student } from '../../domain/entities/Student';
 import { User } from '../../domain/entities/User';
 import { normalizeEthiopianPhone } from '../../domain/utils/phone';
 import { generateSequentialStudentCode } from '../../domain/utils/studentCode';
+import { validateAndNormalizeSection } from '../../domain/utils/section';
 import * as bcrypt from 'bcryptjs';
 
 export interface CSVStudentRow {
@@ -11,7 +12,7 @@ export interface CSVStudentRow {
   fullNameAmharic: string;
   gradeLevel: number;
   gender: 'M' | 'F';
-  section?: string;
+  section?: string | null;
   phoneNumber?: string;
 }
 
@@ -42,7 +43,7 @@ export interface RegisterSingleStudentDto {
   gradeLevel: number;
   gender: 'M' | 'F';
   phoneNumber: string;
-  section?: string;
+  section?: string | null;
 }
 
 export class ImportStudentsUseCase {
@@ -72,7 +73,14 @@ export class ImportStudentsUseCase {
     const gradeLevel = parseInt((row.gradeLevel || row['Grade'] || row['ክፍል'] || '').toString().trim(), 10);
     const rawGender = (row.gender || row['ጾታ'] || row['Gender'] || '').toString().trim().toUpperCase();
     const gender: 'M' | 'F' = (rawGender === 'F' || rawGender === 'ሴ' || rawGender === 'FEMALE') ? 'F' : 'M';
-    const section = (row.section || row['Section'] || row['ክፍል ክፍል'] || '1').toString().trim();
+    const rawSection = (
+      row.section ??
+      row['Section'] ??
+      row['SECTION'] ??
+      row['ሴክሽን'] ??
+      row['ክፍል ክፍል'] ??
+      ''
+    ).toString().trim();
     const rawPhoneNumber = (row.phoneNumber || row['ስልክ ቁጥር'] || row['Phone Number'] || row['phone'] || '').toString().trim();
     const normalizedPhone = normalizeEthiopianPhone(rawPhoneNumber) || rawPhoneNumber;
 
@@ -84,12 +92,17 @@ export class ImportStudentsUseCase {
       errors.push('Grade level must be between 4 and 10 / ክፍል ከ 4 እስከ 10 መሆን አለበት');
     }
 
+    const sectionResult = validateAndNormalizeSection(gradeLevel, rawSection);
+    if (!isNaN(gradeLevel) && gradeLevel === 9 && sectionResult.error) {
+      errors.push(sectionResult.error);
+    }
+
     const data: CSVStudentRow = {
       fullName: fullName || fullNameAmharic,
       fullNameAmharic: fullNameAmharic || fullName,
       gradeLevel: isNaN(gradeLevel) ? 4 : gradeLevel,
       gender,
-      section: section || '1',
+      section: sectionResult.section,
       phoneNumber: normalizedPhone || undefined
     };
 
@@ -146,6 +159,11 @@ export class ImportStudentsUseCase {
       const studentCode = this.generateStudentCode(row.gradeLevel, existingCodes);
       const normalizedPhone = normalizeEthiopianPhone(row.phoneNumber) || row.phoneNumber;
 
+      const sectionResult = validateAndNormalizeSection(row.gradeLevel, row.section);
+      if (sectionResult.error) {
+        throw new Error(sectionResult.error);
+      }
+
       return new Student(
         id,
         studentCode,
@@ -153,7 +171,7 @@ export class ImportStudentsUseCase {
         row.fullNameAmharic,
         row.gradeLevel,
         row.gender,
-        row.section || '1',
+        sectionResult.section,
         'ACTIVE',
         new Date(),
         normalizedPhone || undefined
@@ -218,6 +236,11 @@ export class ImportStudentsUseCase {
     const studentCode = this.generateStudentCode(dto.gradeLevel, existingCodes);
     const id = `stu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
+    const sectionResult = validateAndNormalizeSection(dto.gradeLevel, dto.section);
+    if (sectionResult.error) {
+      throw new Error(sectionResult.error);
+    }
+
     const student = new Student(
       id,
       studentCode,
@@ -225,7 +248,7 @@ export class ImportStudentsUseCase {
       dto.fullNameAmharic.trim(),
       dto.gradeLevel,
       dto.gender,
-      dto.section?.trim() || '1',
+      sectionResult.section,
       'ACTIVE',
       new Date(),
       normalizedPhone

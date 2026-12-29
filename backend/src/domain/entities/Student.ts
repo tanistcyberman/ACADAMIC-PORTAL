@@ -1,8 +1,11 @@
 import { InvalidGradeLevelException } from '../exceptions/DomainException';
+import { normalizeStudentSection } from '../utils/section';
 
 export type StudentStatus = 'ACTIVE' | 'PROMOTED' | 'RETAINED' | 'GRADUATED';
 
 export class Student {
+  public section: string | null;
+
   constructor(
     public readonly id: string,
     public readonly studentCode: string,
@@ -10,7 +13,7 @@ export class Student {
     public fullNameAmharic: string,
     public gradeLevel: number,
     public gender: 'M' | 'F',
-    public section: string = '1',
+    section: string | null = null,
     public status: StudentStatus = 'ACTIVE',
     public readonly createdAt: Date = new Date(),
     public phoneNumber?: string
@@ -18,6 +21,7 @@ export class Student {
     if (gradeLevel < 4 || gradeLevel > 10) {
       throw new InvalidGradeLevelException(gradeLevel);
     }
+    this.section = normalizeStudentSection(gradeLevel, section);
   }
 
   public promote(): Student {
@@ -29,20 +33,21 @@ export class Student {
         this.fullNameAmharic,
         10,
         this.gender,
-        this.section,
+        null,
         'GRADUATED',
         this.createdAt,
         this.phoneNumber
       );
     }
+    const nextGrade = this.gradeLevel + 1;
     return new Student(
       this.id,
       this.studentCode,
       this.fullName,
       this.fullNameAmharic,
-      this.gradeLevel + 1,
+      nextGrade,
       this.gender,
-      this.section,
+      normalizeStudentSection(nextGrade, this.section),
       'PROMOTED',
       this.createdAt,
       this.phoneNumber
@@ -57,7 +62,7 @@ export class Student {
       this.fullNameAmharic,
       this.gradeLevel,
       this.gender,
-      this.section,
+      normalizeStudentSection(this.gradeLevel, this.section),
       'RETAINED',
       this.createdAt,
       this.phoneNumber

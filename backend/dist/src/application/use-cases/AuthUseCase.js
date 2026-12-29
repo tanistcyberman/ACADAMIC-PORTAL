@@ -6,6 +6,7 @@ const User_1 = require("../../domain/entities/User");
 const Student_1 = require("../../domain/entities/Student");
 const phone_1 = require("../../domain/utils/phone");
 const studentCode_1 = require("../../domain/utils/studentCode");
+const section_1 = require("../../domain/utils/section");
 class AuthUseCase {
     constructor(userRepo, jwtService, studentRepo) {
         this.userRepo = userRepo;
@@ -100,7 +101,7 @@ class AuthUseCase {
                 const existingCodes = new Set(existingStudents.map(s => s.studentCode));
                 const studentCode = (0, studentCode_1.generateSequentialStudentCode)(gradeLevel, existingCodes);
                 const newStudentId = `stu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-                const student = new Student_1.Student(newStudentId, studentCode, cleanFullName, cleanFullNameAmharic, gradeLevel, gender, '1', 'ACTIVE', new Date(), cleanPhone);
+                const student = new Student_1.Student(newStudentId, studentCode, cleanFullName, cleanFullNameAmharic, gradeLevel, gender, (0, section_1.normalizeStudentSection)(gradeLevel, dto.section), 'ACTIVE', new Date(), cleanPhone);
                 await this.studentRepo.save(student);
                 studentId = student.id;
             }

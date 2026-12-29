@@ -18,6 +18,7 @@ export declare class TeacherController {
         fullName: string;
         fullNameAmharic: string;
         gradeLevel: number;
+        section: string;
         courseId: string;
         academicYear: string;
         midMark: number;
@@ -31,6 +32,7 @@ export declare class TeacherController {
         fullName: string;
         fullNameAmharic: string;
         gradeLevel: number;
+        section: string;
         courseId: string;
         academicYear: string;
         midMark: number;

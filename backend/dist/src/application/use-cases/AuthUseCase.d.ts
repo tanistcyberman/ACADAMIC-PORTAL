@@ -35,6 +35,7 @@ export declare class AuthUseCase {
         role?: UserRole;
         gradeLevel?: number;
         gender?: 'M' | 'F';
+        section?: string | null;
         studentId?: string;
     }): Promise<AuthResult>;
     getProfile(userId: string): Promise<{

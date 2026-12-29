@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS students (
     grade_level INT NOT NULL CHECK (grade_level >= 4 AND grade_level <= 10),
     gender VARCHAR(10) NOT NULL,
     phone_number VARCHAR(50),
-    section VARCHAR(10) NOT NULL DEFAULT '1',
+    section VARCHAR(10) DEFAULT NULL,
     status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -67,7 +67,11 @@ ALTER TABLE courses ADD COLUMN IF NOT EXISTS final_exam_date_ethiopic VARCHAR(50
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_number VARCHAR(50);
 ALTER TABLE students ADD COLUMN IF NOT EXISTS phone_number VARCHAR(50);
-ALTER TABLE students ADD COLUMN IF NOT EXISTS section VARCHAR(10) NOT NULL DEFAULT '1';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS section VARCHAR(10) DEFAULT NULL;
+ALTER TABLE students ALTER COLUMN section DROP NOT NULL;
+ALTER TABLE students ALTER COLUMN section SET DEFAULT NULL;
+UPDATE students SET section = NULL WHERE grade_level <> 9 AND section IS NOT NULL;
+UPDATE students SET section = 'B' WHERE grade_level = 9 AND UPPER(TRIM(COALESCE(section, ''))) IN ('9B', '9-B', '9 B', 'B');
 
 ALTER TABLE schedules ADD COLUMN IF NOT EXISTS duration VARCHAR(50);
 ALTER TABLE schedules ADD COLUMN IF NOT EXISTS start_date_ethiopic VARCHAR(50);

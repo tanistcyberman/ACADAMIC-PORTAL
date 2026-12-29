@@ -30,6 +30,9 @@ import { PostgresStudentRepo } from '../../../infrastructure/database/postgres/P
 import { PostgresUserRepo } from '../../../infrastructure/database/postgres/PostgresUserRepo';
 import { PostgresComplaintRepo } from '../../../infrastructure/database/postgres/PostgresComplaintRepo';
 import { User } from '../../../domain/entities/User';
+import { Student, StudentStatus } from '../../../domain/entities/Student';
+import { normalizeEthiopianPhone } from '../../../domain/utils/phone';
+import { validateAndNormalizeSection } from '../../../domain/utils/section';
 
 @Controller('api/admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -216,7 +219,10 @@ export class AdminController {
       throw new BadRequestException('የተማሪው ስልክ ቁጥር ያስፈልጋል (Student phone number is required)');
     }
 
-    const section = (dto?.section ?? '1').toString().trim() || '1';
+    const sectionResult = validateAndNormalizeSection(gradeLevel, dto?.section);
+    if (sectionResult.error) {
+      throw new BadRequestException(sectionResult.error);
+    }
 
     try {
       const student = await this.importStudentsUseCase.registerSingleStudent({
@@ -225,7 +231,7 @@ export class AdminController {
         gradeLevel,
         gender,
         phoneNumber: rawPhoneNumber,
-        section,
+        section: sectionResult.section,
       });
 
       return {
@@ -239,6 +245,109 @@ export class AdminController {
       }
       throw new BadRequestException(err?.message || 'ተማሪውን መመዝገብ አልተቻለም');
     }
+  }
+
+  @Patch('students/:id')
+  async updateStudent(
+    @Param('id') id: string,
+    @Body() dto: Record<string, any>
+  ) {
+    const existing = await this.studentRepo.findById(id);
+    if (!existing) {
+      throw new NotFoundException('ተማሪው አልተገኘም (Student not found)');
+    }
+
+    const rawFullNameEn = (
+      dto?.fullNameEn ??
+      dto?.full_name_en ??
+      dto?.fullName ??
+      dto?.full_name
+    );
+    const rawFullNameAm = (
+      dto?.fullNameAm ??
+      dto?.full_name_am ??
+      dto?.fullNameAmharic ??
+      dto?.full_name_amharic
+    );
+
+    const fullName = rawFullNameEn !== undefined ? String(rawFullNameEn).trim() : existing.fullName;
+    const fullNameAmharic = rawFullNameAm !== undefined ? String(rawFullNameAm).trim() : existing.fullNameAmharic;
+    if (!fullName && !fullNameAmharic) {
+      throw new BadRequestException('የተማሪው ሙሉ ስም ያስፈልጋል (Student full name is required)');
+    }
+
+    const rawGrade = dto?.gradeLevel ?? dto?.grade_level;
+    const gradeLevel = rawGrade !== undefined ? Number(rawGrade) : existing.gradeLevel;
+    if (isNaN(gradeLevel) || gradeLevel < 4 || gradeLevel > 10) {
+      throw new BadRequestException('ክፍል ከ 4 እስከ 10 መሆን አለበት (Grade level must be between 4 and 10)');
+    }
+
+    let gender: 'M' | 'F' = existing.gender;
+    if (dto?.gender !== undefined) {
+      const rawGender = String(dto.gender).trim().toUpperCase();
+      gender =
+        rawGender === 'F' || rawGender === 'FEMALE' || rawGender === 'ሴ' || rawGender === 'ሴት'
+          ? 'F'
+          : 'M';
+    }
+
+    let phoneNumber = existing.phoneNumber;
+    const rawPhone = dto?.phoneNumber ?? dto?.phone_number ?? dto?.phone;
+    if (rawPhone !== undefined) {
+      const cleanPhone = String(rawPhone).trim();
+      if (cleanPhone) {
+        const normalizedPhone = normalizeEthiopianPhone(cleanPhone);
+        if (!normalizedPhone || !/^0[79]\d{8}$/.test(normalizedPhone)) {
+          throw new BadRequestException('ትክክለኛ የኢትዮጵያ ስልክ ቁጥር ያስገቡ (ለምሳሌ፡ 0911223344)');
+        }
+        const byPhone = await this.studentRepo.findByPhone(normalizedPhone);
+        if (byPhone && byPhone.id !== existing.id) {
+          throw new ConflictException('በዚህ ስልክ ቁጥር የተመዘገበ ተማሪ ቀድሞ አለ (A student with this phone number already exists)');
+        }
+        phoneNumber = normalizedPhone;
+      } else {
+        phoneNumber = undefined;
+      }
+    }
+
+    const hasSectionField = Object.prototype.hasOwnProperty.call(dto || {}, 'section');
+    const candidateSection =
+      gradeLevel !== 9
+        ? null
+        : hasSectionField
+        ? dto.section
+        : existing.section;
+
+    const sectionResult = validateAndNormalizeSection(gradeLevel, candidateSection);
+    if (sectionResult.error) {
+      throw new BadRequestException(sectionResult.error);
+    }
+
+    const allowedStatuses: StudentStatus[] = ['ACTIVE', 'PROMOTED', 'RETAINED', 'GRADUATED'];
+    const status: StudentStatus =
+      dto?.status && allowedStatuses.includes(dto.status)
+        ? dto.status
+        : existing.status;
+
+    const updated = new Student(
+      existing.id,
+      existing.studentCode,
+      fullName || fullNameAmharic,
+      fullNameAmharic || fullName,
+      gradeLevel,
+      gender,
+      sectionResult.section,
+      status,
+      existing.createdAt,
+      phoneNumber
+    );
+
+    const saved = await this.studentRepo.save(updated);
+    return {
+      success: true,
+      message: 'የተማሪው መረጃ በተሳካ ሁኔታ ተሻሽሏል',
+      student: saved,
+    };
   }
 
   // Student CSV Import

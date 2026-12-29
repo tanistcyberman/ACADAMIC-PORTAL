@@ -8,6 +8,7 @@ export interface PromotionCandidateSummary {
   fullName: string;
   fullNameAmharic: string;
   previousGrade: number;
+  section: string | null;
   newGrade: number;
   averageScore: number;
   passed: boolean;
@@ -69,6 +70,7 @@ export class PromoteStudentsUseCase {
         fullName: student.fullName,
         fullNameAmharic: student.fullNameAmharic,
         previousGrade: student.gradeLevel,
+        section: student.gradeLevel === 9 ? student.section : null,
         newGrade: targetGrade,
         averageScore,
         passed,

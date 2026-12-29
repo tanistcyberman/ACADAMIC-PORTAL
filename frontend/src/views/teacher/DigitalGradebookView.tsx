@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { teacherApi } from '../../services/api';
+import { formatSectionLabel, hasGrade9Section } from '../../utils/section';
 import { 
   BookOpen, 
   Save, 
@@ -20,6 +21,7 @@ interface GradeRow {
   fullName: string;
   fullNameAmharic: string;
   gradeLevel: number;
+  section?: string | null;
   courseId: string;
   academicYear: string;
   midMark: number | string | null;
@@ -159,10 +161,12 @@ export const DigitalGradebookView: React.FC = () => {
         const nameEn = (r.fullName || '').toLowerCase();
         const nameAm = (r.fullNameAmharic || '').toLowerCase();
         const code = (r.studentCode || '').toLowerCase();
+        const sectionLabel = formatSectionLabel(r.gradeLevel, r.section).toLowerCase();
         return (
           nameEn.includes(normalizedQuery) ||
           nameAm.includes(normalizedQuery) ||
-          code.includes(normalizedQuery)
+          code.includes(normalizedQuery) ||
+          (sectionLabel && sectionLabel.includes(normalizedQuery))
         );
       })
     : gradeRows;
@@ -385,9 +389,16 @@ export const DigitalGradebookView: React.FC = () => {
                             <h4 className="font-bold text-sm text-slate-900 dark:text-white font-['Noto_Sans_Ethiopic']">
                               {isAmharic ? row.fullNameAmharic : row.fullName}
                             </h4>
-                            <span className="text-[11px] font-mono font-medium text-slate-400">
-                              {row.studentCode}
-                            </span>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[11px] font-mono font-medium text-slate-400">
+                                {row.studentCode}
+                              </span>
+                              {hasGrade9Section(row.gradeLevel, row.section) && (
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700/70">
+                                  {formatSectionLabel(row.gradeLevel, row.section)}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
 
@@ -488,7 +499,14 @@ export const DigitalGradebookView: React.FC = () => {
                           }`}
                         >
                           <td className="px-4 py-3 font-mono font-bold text-xs text-slate-900 dark:text-slate-100">
-                            {row.studentCode}
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span>{row.studentCode}</span>
+                              {hasGrade9Section(row.gradeLevel, row.section) && (
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700/70">
+                                  {formatSectionLabel(row.gradeLevel, row.section)}
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="px-4 py-3">
                             <div className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm font-['Noto_Sans_Ethiopic']">

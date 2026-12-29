@@ -83,9 +83,23 @@ export const adminApi = {
     gradeLevel: number;
     gender: 'M' | 'F';
     phoneNumber?: string;
-    section?: string;
+    section?: string | null;
   }) => {
     const res = await api.post('/api/admin/students', data);
+    return res.data;
+  },
+  updateStudent: async (
+    id: string,
+    data: {
+      fullName?: string;
+      fullNameAmharic?: string;
+      gradeLevel?: number;
+      gender?: 'M' | 'F';
+      phoneNumber?: string;
+      section?: string | null;
+    }
+  ) => {
+    const res = await api.patch(`/api/admin/students/${id}`, data);
     return res.data;
   },
   previewCsv: async (formData: FormData) => {

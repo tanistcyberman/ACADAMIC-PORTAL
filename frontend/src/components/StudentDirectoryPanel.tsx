@@ -2,6 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { adminApi } from '../services/api';
 import {
+  formatSectionLabel,
+  hasGrade9Section,
+  normalizeSectionForGrade,
+  GRADE_9_SECTION_OPTIONS,
+} from '../utils/section';
+import {
   Users,
   Search,
   Layers,
@@ -17,7 +23,7 @@ import {
   ZoomIn,
   ZoomOut,
   Phone,
-  ArrowRight
+  Pencil
 } from 'lucide-react';
 
 interface StudentDirectoryPanelProps {
@@ -44,11 +50,23 @@ export const StudentDirectoryPanel: React.FC<StudentDirectoryPanelProps> = ({ re
   const [fullNameAmharic, setFullNameAmharic] = useState<string>('');
   const [fullName, setFullName] = useState<string>('');
   const [gradeLevel, setGradeLevel] = useState<number>(4);
+  const [section, setSection] = useState<string>('');
   const [gender, setGender] = useState<'M' | 'F'>('M');
   const [phoneNumber, setPhoneNumber] = useState<string>('');
   const [creating, setCreating] = useState<boolean>(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [notification, setNotification] = useState<string | null>(null);
+
+  // Edit Student Modal
+  const [editingStudent, setEditingStudent] = useState<any | null>(null);
+  const [editFullNameAmharic, setEditFullNameAmharic] = useState<string>('');
+  const [editFullName, setEditFullName] = useState<string>('');
+  const [editGradeLevel, setEditGradeLevel] = useState<number>(4);
+  const [editSection, setEditSection] = useState<string>('');
+  const [editGender, setEditGender] = useState<'M' | 'F'>('M');
+  const [editPhoneNumber, setEditPhoneNumber] = useState<string>('');
+  const [updating, setUpdating] = useState<boolean>(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
 
   useEffect(() => {
     loadStudents();
@@ -64,6 +82,66 @@ export const StudentDirectoryPanel: React.FC<StudentDirectoryPanelProps> = ({ re
       setError(err?.response?.data?.message || (isAmharic ? 'ተማሪዎችን ከዳታቤዝ መጫን አልተቻለም' : 'Failed to load students from database'));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCreateGradeChange = (nextGrade: number) => {
+    setGradeLevel(nextGrade);
+    if (nextGrade === 9) {
+      setSection(prev => prev || 'B');
+    } else {
+      setSection('');
+    }
+  };
+
+  const handleEditGradeChange = (nextGrade: number) => {
+    setEditGradeLevel(nextGrade);
+    if (nextGrade === 9) {
+      setEditSection(prev => prev || 'B');
+    } else {
+      setEditSection('');
+    }
+  };
+
+  const openEditModal = (student: any) => {
+    const grade = Number(student.gradeLevel) || 4;
+    setEditingStudent(student);
+    setEditFullNameAmharic(student.fullNameAmharic || '');
+    setEditFullName(student.fullName || '');
+    setEditGradeLevel(grade);
+    setEditSection(grade === 9 ? (normalizeSectionForGrade(grade, student.section) || '') : '');
+    setEditGender(student.gender === 'F' ? 'F' : 'M');
+    setEditPhoneNumber(student.phoneNumber || '');
+    setUpdateError(null);
+  };
+
+  const handleUpdateStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingStudent) return;
+    if (!editFullName.trim() && !editFullNameAmharic.trim()) {
+      setUpdateError(isAmharic ? 'እባክዎ የተማሪውን ሙሉ ስም ያስገቡ' : 'Student full name is required');
+      return;
+    }
+
+    setUpdating(true);
+    setUpdateError(null);
+    try {
+      await adminApi.updateStudent(editingStudent.id, {
+        fullName: editFullName.trim() || editFullNameAmharic.trim(),
+        fullNameAmharic: editFullNameAmharic.trim() || editFullName.trim(),
+        gradeLevel: editGradeLevel,
+        gender: editGender,
+        phoneNumber: editPhoneNumber.trim(),
+        section: editGradeLevel === 9 ? (editSection || null) : null,
+      });
+      setEditingStudent(null);
+      setNotification(isAmharic ? 'የተማሪው መረጃ በተሳካ ሁኔታ ተሻሽሏል' : 'Student updated successfully');
+      await loadStudents();
+      setTimeout(() => setNotification(null), 3500);
+    } catch (err: any) {
+      setUpdateError(err?.response?.data?.message || (isAmharic ? 'የተማሪውን መረጃ ማሻሻል አልተቻለም' : 'Failed to update student'));
+    } finally {
+      setUpdating(false);
     }
   };
 
@@ -87,12 +165,14 @@ export const StudentDirectoryPanel: React.FC<StudentDirectoryPanelProps> = ({ re
         gradeLevel,
         gender,
         phoneNumber: phoneNumber.trim(),
+        section: gradeLevel === 9 ? (section || null) : null,
       });
       setShowAddModal(false);
       setFullName('');
       setFullNameAmharic('');
       setPhoneNumber('');
       setGradeLevel(4);
+      setSection('');
       setGender('M');
       setNotification(isAmharic ? 'ተማሪው በተሳካ ሁኔታ ወደ ዳታቤዝ ተመዝግቧል' : 'Student added to database');
       await loadStudents();
@@ -107,11 +187,13 @@ export const StudentDirectoryPanel: React.FC<StudentDirectoryPanelProps> = ({ re
   const filteredStudents = students.filter((s) => {
     const q = searchTerm.trim().toLowerCase();
     if (!q) return true;
+    const sectionLabel = formatSectionLabel(s.gradeLevel, s.section).toLowerCase();
     return (
       (s.fullName && s.fullName.toLowerCase().includes(q)) ||
       (s.fullNameAmharic && s.fullNameAmharic.toLowerCase().includes(q)) ||
       (s.studentCode && s.studentCode.toLowerCase().includes(q)) ||
-      (s.phoneNumber && s.phoneNumber.toLowerCase().includes(q))
+      (s.phoneNumber && s.phoneNumber.toLowerCase().includes(q)) ||
+      (sectionLabel && sectionLabel.includes(q))
     );
   });
 
@@ -304,9 +386,20 @@ export const StudentDirectoryPanel: React.FC<StudentDirectoryPanelProps> = ({ re
                         {s.studentCode}
                       </span>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                      {s.status || 'ACTIVE'}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                        {s.status || 'ACTIVE'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(s)}
+                        className="p-1 rounded-lg text-slate-400 hover:text-[#d4af37] hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors"
+                        title={isAmharic ? 'አርትዕ' : 'Edit'}
+                        aria-label={isAmharic ? 'አርትዕ' : 'Edit'}
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   <div>
@@ -319,7 +412,14 @@ export const StudentDirectoryPanel: React.FC<StudentDirectoryPanelProps> = ({ re
                   <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-center font-['Noto_Sans_Ethiopic']">
                     <div className="bg-white dark:bg-slate-800/80 p-1.5 rounded-lg border border-slate-200/60 dark:border-slate-700/60">
                       <span className="text-[10px] text-slate-400 block">{isAmharic ? 'ክፍል' : 'Grade'}</span>
-                      <span className="font-bold text-slate-800 dark:text-slate-200">{s.gradeLevel}ኛ ክፍል</span>
+                      <div className="flex items-center justify-center gap-1 flex-wrap">
+                        <span className="font-bold text-slate-800 dark:text-slate-200">{s.gradeLevel}ኛ ክፍል</span>
+                        {hasGrade9Section(s.gradeLevel, s.section) && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700/70">
+                            {formatSectionLabel(s.gradeLevel, s.section)}
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <div className="bg-white dark:bg-slate-800/80 p-1.5 rounded-lg border border-slate-200/60 dark:border-slate-700/60">
                       <span className="text-[10px] text-slate-400 block">{isAmharic ? 'ጾታ' : 'Gender'}</span>
@@ -362,6 +462,7 @@ export const StudentDirectoryPanel: React.FC<StudentDirectoryPanelProps> = ({ re
                       <th className="px-4 py-3">{isAmharic ? 'ጾታ' : 'Gender'}</th>
                       <th className="px-4 py-3">{isAmharic ? 'ስልክ ቁጥር' : 'Phone'}</th>
                       <th className="px-4 py-3">{isAmharic ? 'ሁኔታ' : 'Status'}</th>
+                      <th className="px-4 py-3 text-right">{isAmharic ? 'እርምጃ' : 'Actions'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
@@ -378,9 +479,16 @@ export const StudentDirectoryPanel: React.FC<StudentDirectoryPanelProps> = ({ re
                           <div className="text-xs text-slate-400">{s.fullName}</div>
                         </td>
                         <td className="px-4 py-3">
-                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-['Noto_Sans_Ethiopic']">
-                            {s.gradeLevel}ኛ ክፍል
-                          </span>
+                          <div className="inline-flex items-center gap-1.5 flex-wrap">
+                            <span className="px-2 py-0.5 rounded text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-['Noto_Sans_Ethiopic']">
+                              {s.gradeLevel}ኛ ክፍል
+                            </span>
+                            {hasGrade9Section(s.gradeLevel, s.section) && (
+                              <span className="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700/70">
+                                {formatSectionLabel(s.gradeLevel, s.section)}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="px-4 py-3 text-xs font-medium text-slate-600 dark:text-slate-400">
                           {s.gender === 'F' ? (isAmharic ? 'ሴት' : 'F') : (isAmharic ? 'ወንድ' : 'M')}
@@ -392,6 +500,17 @@ export const StudentDirectoryPanel: React.FC<StudentDirectoryPanelProps> = ({ re
                           <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
                             {s.status || 'ACTIVE'}
                           </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(s)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#d4af37] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                            title={isAmharic ? 'አርትዕ' : 'Edit'}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>{isAmharic ? 'አርትዕ' : 'Edit'}</span>
+                          </button>
                         </td>
                       </tr>
                     ))}
@@ -466,7 +585,7 @@ export const StudentDirectoryPanel: React.FC<StudentDirectoryPanelProps> = ({ re
                   </label>
                   <select
                     value={gradeLevel}
-                    onChange={(e) => setGradeLevel(Number(e.target.value))}
+                    onChange={(e) => handleCreateGradeChange(Number(e.target.value))}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37]"
                   >
                     {[4, 5, 6, 7, 8, 9, 10].map((g) => (
@@ -491,6 +610,26 @@ export const StudentDirectoryPanel: React.FC<StudentDirectoryPanelProps> = ({ re
                   </select>
                 </div>
               </div>
+
+              {gradeLevel === 9 && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 font-['Noto_Sans_Ethiopic']">
+                    {isAmharic ? 'ሴክሽን (9ኛ ክፍል ብቻ):' : 'Section (Grade 9 only):'}
+                  </label>
+                  <select
+                    value={section}
+                    onChange={(e) => setSection(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37]"
+                  >
+                    {GRADE_9_SECTION_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        9{opt} ({opt})
+                      </option>
+                    ))}
+                    <option value="">{isAmharic ? 'ምንም (አማራጭ)' : 'None (optional)'}</option>
+                  </select>
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -526,6 +665,146 @@ export const StudentDirectoryPanel: React.FC<StudentDirectoryPanelProps> = ({ re
                 >
                   {creating && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>{creating ? (isAmharic ? 'በመመዝገብ ላይ...' : 'Registering...') : (isAmharic ? 'ተማሪውን መዝግብ' : 'Register')}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Edit Student Modal */}
+      {editingStudent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-[#111a2e] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl w-[95vw] max-w-md overflow-hidden">
+            <div className="bg-[#0f172a] text-white px-5 py-4 flex items-center justify-between border-b border-slate-800">
+              <div className="flex items-center gap-2">
+                <Pencil className="w-4 h-4 text-[#d4af37]" />
+                <h3 className="font-semibold text-sm sm:text-base font-['Noto_Sans_Ethiopic']">
+                  {isAmharic ? 'የተማሪ መረጃ ማስተካከያ' : 'Edit Student'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingStudent(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateStudent} className="p-5 space-y-4">
+              {updateError && (
+                <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{updateError}</span>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  {isAmharic ? 'ሙሉ ስም በአማርኛ' : 'Amharic Name'}:
+                </label>
+                <input
+                  type="text"
+                  value={editFullNameAmharic}
+                  onChange={(e) => setEditFullNameAmharic(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37]"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  {isAmharic ? 'ሙሉ ስም በእንግሊዝኛ' : 'English Name'}:
+                </label>
+                <input
+                  type="text"
+                  value={editFullName}
+                  onChange={(e) => setEditFullName(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37]"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    {isAmharic ? 'ክፍል' : 'Grade'}:
+                  </label>
+                  <select
+                    value={editGradeLevel}
+                    onChange={(e) => handleEditGradeChange(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37]"
+                  >
+                    {[4, 5, 6, 7, 8, 9, 10].map((g) => (
+                      <option key={g} value={g}>
+                        {g}ኛ ክፍል
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    {isAmharic ? 'ጾታ' : 'Gender'}:
+                  </label>
+                  <select
+                    value={editGender}
+                    onChange={(e) => setEditGender(e.target.value === 'F' ? 'F' : 'M')}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37]"
+                  >
+                    <option value="M">{isAmharic ? 'ወንድ' : 'Male'}</option>
+                    <option value="F">{isAmharic ? 'ሴት' : 'Female'}</option>
+                  </select>
+                </div>
+              </div>
+
+              {editGradeLevel === 9 && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 font-['Noto_Sans_Ethiopic']">
+                    {isAmharic ? 'ሴክሽን (9ኛ ክፍል ብቻ):' : 'Section (Grade 9 only):'}
+                  </label>
+                  <select
+                    value={editSection}
+                    onChange={(e) => setEditSection(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37]"
+                  >
+                    {GRADE_9_SECTION_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        9{opt} ({opt})
+                      </option>
+                    ))}
+                    <option value="">{isAmharic ? 'ምንም (አማራጭ)' : 'None (optional)'}</option>
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  {isAmharic ? 'ስልክ ቁጥር' : 'Phone Number'}:
+                </label>
+                <input
+                  type="tel"
+                  value={editPhoneNumber}
+                  onChange={(e) => setEditPhoneNumber(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 focus:border-[#d4af37]"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingStudent(null)}
+                  className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                >
+                  {isAmharic ? 'ሰርዝ' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  disabled={updating}
+                  className="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 dark:bg-[#d4af37] dark:hover:bg-[#c49f2e] text-white dark:text-navy-950 font-semibold text-xs sm:text-sm shadow-sm transition-colors duration-150 disabled:opacity-50"
+                >
+                  {updating && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{updating ? (isAmharic ? 'በማሻሻል ላይ...' : 'Saving...') : (isAmharic ? 'አስቀምጥ' : 'Save Changes')}</span>
                 </button>
               </div>
             </form>

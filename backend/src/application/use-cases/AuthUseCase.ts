@@ -6,6 +6,7 @@ import { User, UserRole } from '../../domain/entities/User';
 import { Student } from '../../domain/entities/Student';
 import { normalizeEthiopianPhone } from '../../domain/utils/phone';
 import { generateSequentialStudentCode } from '../../domain/utils/studentCode';
+import { normalizeStudentSection } from '../../domain/utils/section';
 
 export interface LoginDto {
   username?: string;
@@ -110,6 +111,7 @@ export class AuthUseCase {
     role?: UserRole;
     gradeLevel?: number;
     gender?: 'M' | 'F';
+    section?: string | null;
     studentId?: string;
   }): Promise<AuthResult> {
     if (!dto || !dto.username || !dto.fullName || !dto.phoneNumber || !dto.password) {
@@ -154,7 +156,7 @@ export class AuthUseCase {
           cleanFullNameAmharic,
           gradeLevel,
           gender,
-          '1',
+          normalizeStudentSection(gradeLevel, dto.section),
           'ACTIVE',
           new Date(),
           cleanPhone

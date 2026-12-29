@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { studentApi, adminApi } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { StudentCertificateModal } from '../../components/StudentCertificateModal';
+import { formatSectionLabel, hasGrade9Section } from '../../utils/section';
 import churchLogo from '../../assets/logo.jpg';
 import { 
   Award, 
@@ -138,7 +139,7 @@ export const GradeReportCard: React.FC = () => {
           >
             {availableStudents.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.studentCode} — {s.fullNameAmharic || s.fullName} ({s.gradeLevel}ኛ ክፍል)
+                {s.studentCode} — {s.fullNameAmharic || s.fullName} ({s.gradeLevel}ኛ ክፍል{hasGrade9Section(s.gradeLevel, s.section) ? ` • ${formatSectionLabel(s.gradeLevel, s.section)}` : ''})
               </option>
             ))}
           </select>
@@ -226,9 +227,16 @@ export const GradeReportCard: React.FC = () => {
             <span className="text-slate-400 font-medium block">
               {isAmharic ? 'ክፍል:' : 'Grade Level:'}
             </span>
-            <span className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">
-              {student?.gradeLevel}ኛ ክፍል
-            </span>
+            <div className="inline-flex items-center gap-1.5 flex-wrap">
+              <span className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">
+                {student?.gradeLevel}ኛ ክፍል
+              </span>
+              {hasGrade9Section(student?.gradeLevel, student?.section) && (
+                <span className="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700/70">
+                  {formatSectionLabel(student?.gradeLevel, student?.section)}
+                </span>
+              )}
+            </div>
           </div>
 
           <div>

@@ -7,6 +7,7 @@ import { PostgresCourseRepo } from '../../../infrastructure/database/postgres/Po
 import { PostgresStudentRepo } from '../../../infrastructure/database/postgres/PostgresStudentRepo';
 import { PostgresUserRepo } from '../../../infrastructure/database/postgres/PostgresUserRepo';
 import { PostgresComplaintRepo } from '../../../infrastructure/database/postgres/PostgresComplaintRepo';
+import { Student } from '../../../domain/entities/Student';
 export declare class AdminController {
     private readonly masterScheduleUseCase;
     private readonly importStudentsUseCase;
@@ -52,17 +53,22 @@ export declare class AdminController {
         assignedTeacherId: string;
         course: import("../../../domain/entities/Course").Course;
     }>;
-    getStudents(grade?: string): Promise<import("../../../domain/entities/Student").Student[]>;
+    getStudents(grade?: string): Promise<Student[]>;
     createStudent(dto: Record<string, any>): Promise<{
         success: boolean;
         message: string;
-        student: import("../../../domain/entities/Student").Student;
+        student: Student;
+    }>;
+    updateStudent(id: string, dto: Record<string, any>): Promise<{
+        success: boolean;
+        message: string;
+        student: Student;
     }>;
     previewCsv(file?: Express.Multer.File, csvText?: string): Promise<import("../../../application/use-cases/ImportStudentsUseCase").CSVPreviewResult>;
     commitImport(rows: CSVStudentRow[]): Promise<{
         success: boolean;
         importedCount: number;
-        students: import("../../../domain/entities/Student").Student[];
+        students: Student[];
     }>;
     getConsolidatedGrades(grade?: string, year?: string): Promise<import("../../../application/use-cases/ExportGradesUseCase").ConsolidatedGradeRow[]>;
     exportCsv(res: Response, grade?: string, year?: string): Promise<void>;
