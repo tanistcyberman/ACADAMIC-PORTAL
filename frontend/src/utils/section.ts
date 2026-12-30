@@ -1,5 +1,6 @@
 /**
  * Frontend helpers for Grade 9-only section normalization and display.
+ * Non-Grade 9 records always resolve to null and omit section badges in the UI.
  */
 export const GRADE_9_SECTION_OPTIONS = ['B', 'A'] as const;
 
